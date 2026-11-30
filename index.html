@@ -832,7 +832,7 @@ body.wa-on-title{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:699px){.battle.final-boss .arena.stage-scenery::after{left:7px;bottom:7px;font-size:11px;padding:3px 5px}}
 </style>
-<style>.wa-chain-score{display:block;text-align:center;font-size:.52em;color:#ffe27a;text-shadow:0 2px 3px #18213a,0 0 8px #18213a;letter-spacing:.02em}</style></head><body>
+<style>.wa-chain-score{display:block;text-align:center;font-size:.52em;color:#ffe27a;text-shadow:0 2px 3px #18213a,0 0 8px #18213a;letter-spacing:.02em}</style><style>.wa-ally-block-message{position:absolute;z-index:120;top:8%;left:5%;right:5%;padding:10px 8px;background:#fff8db;color:#533b13;border:2px solid #d5a746;border-radius:14px;text-align:center;font-weight:900;font-size:clamp(13px,3.8vw,20px);box-shadow:0 4px 14px #0004;pointer-events:none}</style></head><body>
 <title>ワードアロー</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3116,7 +3116,28 @@ function waShowChanceSplash(isTen){
     setTimeout(function(){layer.remove();resolve()},1150);
   });
 }
-async function summonChainAlly(chain,energyReward){
+async function waAllyRemoveBlocks(isTen,res){
+  var count=isTen?2:1, name=isTen?'ゼクシオン':'セレス';
+  var picks=[];
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+    var tile=S.b[r][c];if(tile&&tile.t>=0&&!tile.item)picks.push([r,c]);
+  }
+  picks=shuffle(picks).slice(0,count);
+  if(!picks.length)return;
+  var affected={},colors=[0,0,0,0,0];
+  picks.forEach(function(p){affected[p.join(',')]=1;colors[S.b[p[0]][p[1]].t]++;});
+  var msg=document.createElement('div');msg.className='wa-ally-block-message';msg.setAttribute('role','status');
+  msg.textContent=name+'：'+(isTen?'我が力で'+picks.length+'個消してやったぞ！':picks.length+'個消しておいたよ！');
+  slot.appendChild(msg);
+  render(affected);SFX.match(1);await sleep(650);
+  picks.forEach(function(p){S.b[p[0]][p[1]]=null;});
+  gravity(0);render();waEnemyCountCleared(colors);await sleep(650);msg.remove();
+  var extra=await resolve();
+  if(res){res.cleared+=picks.length+extra.cleared;res.four+=extra.four;res.five+=extra.five;
+    if(res.colors)for(var i=0;i<5;i++)res.colors[i]+=(colors[i]||0)+(extra.colors[i]||0);
+  }
+}
+async function summonChainAlly(chain,energyReward,res){
   var isTen=chain>=10||!!energyReward;
   var multiplier=isTen?5:2;
   var current=stages()[S.stage].cards;
@@ -3126,6 +3147,7 @@ async function summonChainAlly(chain,energyReward){
   if(!other.length)other=Object.keys(BYID).map(function(k){return BYID[k]}).filter(function(c){return c.mode===S.mode&&!ids[c.id]&&variants(c).length});
   // Play the ally entrance even if no bonus quiz is available.
   await waShowChanceSplash(isTen);
+  await waAllyRemoveBlocks(isTen,res);
   if(!other.length){flash('✨ 助っ人登場！');return;}
   var q=pickQ(other,S.lastKey);
   board.hidden=true;$('#pv').hidden=true;
@@ -3487,7 +3509,7 @@ async function finishPuzzleTurn(res){
   if(res.chain>=5){
     // The ally's special quiz awards a bonus to the next normal shot.
     // It must NOT bypass the standard three-charge attack cycle.
-    await summonChainAlly(res.chain,false);
+    await summonChainAlly(res.chain,false,res);
     flash(res.chain>=10?'🌟 ゼクシオン登場！ 3チャージで攻撃':'✨ セレス登場！ 3チャージで攻撃');
   }
   if(S.mode==='ep1'){
