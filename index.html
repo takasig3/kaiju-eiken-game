@@ -382,6 +382,10 @@
 .wa-prank-flyer b{display:block;text-align:center;color:#fff;background:#b22d67;border:2px solid #fff;border-radius:12px;padding:5px;font-size:clamp(13px,3.5vw,19px);white-space:nowrap;text-shadow:0 1px #512047}
 @keyframes wa-prank-flight{0%{opacity:0;transform:translate(85%,-80%) rotate(12deg) scale(.6)}25%{opacity:1;transform:translate(-35%,-55%) rotate(-8deg) scale(1.1)}75%{opacity:1;transform:translate(-50%,-60%) rotate(5deg) scale(1)}100%{opacity:0;transform:translate(-150%,-100%) rotate(-14deg) scale(.7)}}
 @media(prefers-reduced-motion:reduce){.wa-prank-flyer{animation:wa-prank-fade 1s ease-in-out both}@keyframes wa-prank-fade{0%,100%{opacity:0}25%,75%{opacity:1}}}
+
+.wa-continue-host .quiz{border:3px solid #e7a92e!important;box-shadow:0 0 0 3px #ffe6a1,0 5px 18px #93610044!important}
+.wa-continue-banner{background:linear-gradient(120deg,#172b4e,#304d79);color:white;border:2px solid #f6ca63;border-radius:13px;padding:7px 9px;text-align:center;display:grid;gap:3px;line-height:1.2;flex-shrink:0}
+.wa-continue-banner strong{font-size:clamp(17px,4.5vw,24px);color:#ffe08b}.wa-continue-flow{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:clamp(21px,6vw,32px);font-variant-numeric:tabular-nums}.wa-continue-flow span:last-child{color:#ffe08b;animation:waContinueGlow 1.3s ease-in-out infinite alternate}.wa-continue-banner small{font-size:clamp(11px,3vw,14px);color:#fff1c5}.wa-continue-banner b{font-size:clamp(13px,3.5vw,17px)}.wa-continue-banner[data-result=ok]{background:#17583e}.wa-continue-banner[data-result=ng]{background:#45516a}.wa-continue-banner[data-result] .wa-continue-flow span:last-child{animation:none}@keyframes waContinueGlow{to{transform:scale(1.07);text-shadow:0 0 10px #ffd86b}}@media(prefers-reduced-motion:reduce){.wa-continue-flow span:last-child{animation:none!important}}
 </style><style id="wa-learning-style">
 .wa-learn-panel{position:absolute;inset:4px;z-index:12;background:rgba(245,249,255,.97);border:3px solid #486ec8;border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:14px;text-align:center;box-shadow:0 12px 30px #172f5966}
 .slot{position:relative}
@@ -1780,6 +1784,7 @@ function writeUI(q,host,o){
       '<div class="padbar" id="padbar"><button type="button" class="btn ghost" id="undo">ひとつ戻す</button><button type="button" class="btn ghost" id="clr">全部消す</button></div>'+
       '<button type="button" class="btn primary" id="show">答えを見る</button>'+
       '<div class="fb" id="fb" hidden></div></div>';
+    waContinueBanner(host,o);
     bindSay(host);
     var pad=initPad(host.querySelector('#pad'));
     host.querySelector('#undo').onclick=function(){pad.undo()};
@@ -2103,6 +2108,15 @@ function waAddHelp(host,buttons,isCorrect,isDone){
  Array.from(buttons).forEach(function(x){x.addEventListener('click',function(){b.disabled=true})});
 }
 
+function waContinueBanner(host,o){
+ if(!o.continueChain)return;
+ var n=o.continueChain, el=document.createElement('div');el.className='wa-continue-banner';el.setAttribute('role','status');
+ el.innerHTML='<strong>⚡ 連鎖継続チャンス！</strong><div class="wa-continue-flow"><span>'+n+'連鎖</span><span>→</span><span>'+ (n+1)+'連鎖以上</span></div><b>正解すると連鎖がつながる！</b><small>連鎖ボーナス '+waChainBonus(n).toLocaleString()+' → '+waChainBonus(n+1).toLocaleString()+'pt以上（倍率適用前）｜残り'+o.continueLeft+'回</small>';
+ host.querySelector('.quiz').prepend(el);
+}
+function waContinueResult(host,o,ok){
+ if(!o.continueChain)return;var el=host.querySelector('.wa-continue-banner');if(!el)return;el.dataset.result=ok?'ok':'ng';el.innerHTML=ok?'<strong>✓ 正解！ 連鎖継続確定！</strong><b>'+o.continueChain+'連鎖 → '+(o.continueChain+1)+'連鎖以上へ</b>':'<strong>連鎖終了</strong><b>'+o.continueChain+'連鎖達成！ 獲得済みの連鎖は有効です。</b>';
+}
 function quizUI(q,host,o){
   if(q.write) return writeUI(q,host,o);
   return new Promise(function(resolve){
@@ -2113,6 +2127,7 @@ function quizUI(q,host,o){
       (q.say?sayBtn(q.say.text,q.say.lang,q.say.label,'sent-say'):'')+
       '<div class="choices'+(q.one?' one':'')+'">'+q.opts.map(function(x,i){return '<button type="button" class="ch" data-i="'+i+'">'+esc(x.label)+'</button>'}).join('')+'</div>'+
       '<div class="fb" id="fb" hidden></div></div>';
+    waContinueBanner(host,o);
     bindSay(host);
     if(q.auto){
       var replay=host.querySelector('#wa-replay-listening');
@@ -2137,6 +2152,7 @@ function quizUI(q,host,o){
     btns.forEach(function(b){b.addEventListener('click',function(){
       if(done) return; done=true;
       var ok=q.opts[+b.dataset.i].ok;
+      waContinueResult(host,o,ok);
       if(ok) SFX.good(); else SFX.bad();
         window.WACompanion?.react(ok?'correct':'wrong',2);
       btns.forEach(function(x){
@@ -2149,7 +2165,7 @@ function quizUI(q,host,o){
       fb.innerHTML=
         '<div class="verdict '+(ok?'ok':'ng')+'">'+(ok?'せいかい！':'ざんねん')+'</div>'+
         '<div class="ans">正解：'+waAnswerWithBase(q)+'</div>'+q.expl+
-        '<button type="button" class="btn primary" id="qnext">'+(o.next||'つぎへ')+'</button>';
+        '<button type="button" class="btn primary" id="qnext">'+(o.continueChain?(ok?'⚡ 連鎖を再開する':'連鎖を終了する'):(o.next||'つぎへ'))+'</button>';
       fb.hidden=false;bindSay(fb);
       var nx=fb.querySelector('#qnext');nx.focus({preventScroll:true});
       nx.onclick=function(){resolve(ok)};
@@ -3520,7 +3536,8 @@ async function waLearnContinue(res){
  if(!burst){if(res.chain<2)break;
  var q=battleQ();if(!q)break;
  board.hidden=true;$('#pv').hidden=true;var host=document.createElement('div');slot.appendChild(host);
- var ok=await quizUI(q,host,{help:true,head:'CHAIN CONTINUE! '+res.chain+'連鎖・残り'+(3-i)+'回',next:'連鎖に戻る',old:q.old});
+ host.className='wa-continue-host';
+ var ok=await quizUI(q,host,{help:true,head:'連鎖継続問題',continueChain:res.chain,continueLeft:3-i,next:'連鎖に戻る',old:q.old});
  host.remove();board.hidden=false;$('#pv').hidden=false;record(q,ok,false);S.lastKey=q.key;S.tot[ok?'ok':'ng']++;waLearnAnswer(q,ok);if(!ok)break;
  }else{S.learnEnergy=0;updateInfo();flash('⚡ LEARNING BURST!');}
  var p=plan;S.b[p[0]][p[1]].t=p[2];render();flash('🐾 相棒が連鎖をつないだ！');await sleep(350);
