@@ -2605,7 +2605,7 @@ function showTitle(){
   '</section>';
   bindSnd();
   app.querySelectorAll('.modebtn').forEach(function(b){b.onclick=function(){S.mode=b.dataset.m;lsw('wordarrow-mode',S.mode);showTitle()}});
-  function start(si){waStopFinalFanfare();WA_STAGE_MUSIC_KEY='';waStopTitleTheme();window.dispatchEvent(new Event('wa:companion-new-run'));S.tot={ok:0,ng:0};S.miss={};S.score=0;S.used={};S.usedCard={};if(si===0)waSetEnergy(0);showStudy(si)}
+  function start(si){waStopFinalFanfare();WA_STAGE_MUSIC_KEY='';waStopTitleTheme();window.dispatchEvent(new Event('wa:companion-new-run'));S.tot={ok:0,ng:0};S.miss={};S.score=0;S.learnStreak=0;S.learnEnergy=0;S.learnReview={};S.used={};S.usedCard={};if(si===0)waSetEnergy(0);showStudy(si)}
   $('#wa-ten-start').onclick=function(){if(window.WATenChallenge)window.WATenChallenge.open(S.mode);else alert('10問チャレンジを読み込めませんでした。')};
   $('#go0').onclick=function(){
     var plan=makePlan(m);lsw('wordarrow-plan-'+m,plan);progSet(m,0);applyPlan(m,plan);start(0);
@@ -2792,7 +2792,7 @@ function updateInfo(){
   var i=$('#info'); if(!i) return;
   var cs=chargeStat(),pips='';
   for(var k=0;k<3;k++) pips+=k<S.charge.length?'●':'○';
-  i.innerHTML='<span>チャージ '+pips+(S.charge.length?'　合計 '+Math.round(cs.P)+' ×'+cs.M.toFixed(1)+(cs.four?' ➶'+cs.four:'')+(cs.five?' 🌈'+cs.five:''):'')+'</span>'+(S.allyPointMultiplier>1?'<span class="ally-boost-status">✨ 次の攻撃ポイント×'+S.allyPointMultiplier+'</span>':'')+'<span>れんぞく正解 '+S.streak+'</span><span>じゃま '+jamaCount()+'</span>';
+  i.innerHTML='<span>チャージ '+pips+(S.charge.length?'　合計 '+Math.round(cs.P)+' ×'+cs.M.toFixed(1)+(cs.four?' ➶'+cs.four:'')+(cs.five?' 🌈'+cs.five:''):'')+'</span>'+(S.allyPointMultiplier>1?'<span class="ally-boost-status">✨ 次の攻撃ポイント×'+S.allyPointMultiplier+'</span>':'')+'<span>学習 '+(S.learnStreak||0)+'連続正解 ×'+waLearnMultiplier()+'</span><span>学習エナジー '+(S.learnEnergy||0)+'/5</span><span>れんぞく正解 '+S.streak+'</span><span>じゃま '+jamaCount()+'</span>';
   $('#score').textContent=S.score+' pt';
   window.dispatchEvent(new CustomEvent('wa:companion-score',{detail:{score:S.score,mode:S.mode}}));
   if(!$('#finish-action'))i.insertAdjacentHTML('beforeend','<div class="finish-row" id="finish-action" hidden><button type="button" class="finish-btn" id="finish-btn">🚀 今すぐ発射！</button></div>');
@@ -2809,7 +2809,8 @@ function flash(msg){
   $('#fx').appendChild(t);setTimeout(function(){t.remove()},1300);
 }
 
-function waChainBonus(n){var p=[0,0,50,120,250,500,750,1000,1500,2000,3000];return n<=10?(p[n]||0):3000+(n-10)*500;}
+function waLearnMultiplier(){var n=S.learnStreak||0;return n>=10?3:n>=7?2.5:n>=5?2:n>=4?1.8:n>=3?1.5:n>=2?1.2:1;}
+function waChainBonus(n){var p=[0,0,50,120,250,500,750,1000,1500,2000,3000];if(n<=10)return p[n]||0;var knots=[[10,3000],[15,8000],[20,15000],[25,25000],[30,40000]];for(var i=1;i<knots.length;i++)if(n<=knots[i][0])return Math.round(knots[i-1][1]+(n-knots[i-1][0])*(knots[i][1]-knots[i-1][1])/5);return 40000+(n-30)*3000;}
 function showChainCount(chain){
   if(chain===5||chain===10)window.WACompanion?.react(chain===5?'five':'ten',chain===5?3:4);
   if(!slot)return;
@@ -2819,7 +2820,7 @@ function showChainCount(chain){
   el.style.setProperty('--chain-x',((chain%3)-1)*23+'px');
   el.style.top=(40+(chain%3)*5)+'%';
   el.setAttribute('aria-label',chain+'連鎖');
-  el.innerHTML='<span class="wa-chain-number">'+chain+'</span>CHAIN!'+(chain>=2?'<span class="wa-chain-score">BONUS +'+waChainBonus(chain).toLocaleString()+' pt</span>':'');
+  el.innerHTML='<span class="wa-chain-number">'+chain+'</span>CHAIN!'+(chain>=2?'<span class="wa-chain-score">BONUS +'+Math.round(waChainBonus(chain)*waLearnMultiplier()).toLocaleString()+' pt</span>':'');
   slot.appendChild(el);
   setTimeout(function(){el.remove();},1150);
 }
@@ -3122,7 +3123,10 @@ async function waAllyRemoveBlocks(isTen,res){
   for(var r=0;r<N;r++)for(var c=0;c<N;c++){
     var tile=S.b[r][c];if(tile&&tile.t>=0&&!tile.item)picks.push([r,c]);
   }
-  picks=shuffle(picks).slice(0,count);
+  // Prefer removals that form matches after existing tiles fall, without consuming the preview queue.
+  var original=S.b;
+  function rank(p){S.b=original.map(function(row){return row.slice()});var c=p[1];for(var r=p[0];r>0;r--)S.b[r][c]=S.b[r-1][c];S.b[0][c]=S.q[c][0]==null?null:{t:S.q[c][0]};var n=findMatches().length;S.b=original;return n;}
+  picks=shuffle(picks).map(function(p){return {p:p,n:rank(p)}}).sort(function(a,b){return b.n-a.n}).slice(0,count).map(function(x){return x.p});
   if(!picks.length)return;
   var affected={},colors=[0,0,0,0,0];
   picks.forEach(function(p){affected[p.join(',')]=1;colors[S.b[p[0]][p[1]].t]++;});
@@ -3132,8 +3136,8 @@ async function waAllyRemoveBlocks(isTen,res){
   render(affected);SFX.match(1);await sleep(650);
   picks.forEach(function(p){S.b[p[0]][p[1]]=null;});
   gravity(0);render();waEnemyCountCleared(colors);await sleep(650);msg.remove();
-  var extra=await resolve();
-  if(res){res.cleared+=picks.length+extra.cleared;res.four+=extra.four;res.five+=extra.five;
+  var extra=await resolve(res?res.chain:0);
+  if(res){res.chain+=extra.chain;res.cleared+=picks.length+extra.cleared;res.four+=extra.four;res.five+=extra.five;
     if(res.colors)for(var i=0;i<5;i++)res.colors[i]+=(colors[i]||0)+(extra.colors[i]||0);
   }
 }
@@ -3160,6 +3164,7 @@ async function summonChainAlly(chain,energyReward,res){
   var ok=await quizUI(q,quizHost,{help:true,head:'特別チャレンジ・回答は1回だけ',next:'バトルに戻る'});
   record(q,ok,false);
   S.lastKey=q.key;
+  waLearnAnswer(q,ok);
   if(ok){if(multiplier>(S.allyPointMultiplier||1)){S.allyPointMultiplier=multiplier;S.allyPointHero=isTen?10:5;}flash('✨ 助っ人成功！ 次の攻撃ポイント×'+S.allyPointMultiplier);}
   else flash('助っ人チャレンジ失敗！ ボーナスなし');
   host.remove();board.hidden=false;$('#pv').hidden=false;
@@ -3492,10 +3497,43 @@ async function waJuniorPrank(){
   render();flash('🌀 イタズラ・バットJr.がじゃまブロックを置いた！');
   await sleep(1100);flyer.remove();
 }
+function waLearnPlan(){
+ var best=[],max=0;
+ for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+ var t=S.b[r][c];if(!t||t.t<0||t.item)continue;var old=t.t;
+ for(var k=0;k<5;k++){if(k===old)continue;t.t=k;var n=findMatches().length;t.t=old;if(n>max){max=n;best=[]}if(n&&n===max)best.push([r,c,k]);}
+ }return best.length?best[Math.floor(Math.random()*best.length)]:null;
+}
+function waLearnMerge(a,b){a.chain+=b.chain;a.cleared+=b.cleared;a.four+=b.four;a.five+=b.five;for(var i=0;i<5;i++)a.colors[i]+=(b.colors[i]||0);}
+function waLearnAnswer(q,ok){
+ var map=S.learnReview||(S.learnReview={}),id=q.card.id,entry=map[id];
+ if(ok){S.learnStreak=(S.learnStreak||0)+1;S.learnEnergy=Math.min(5,(S.learnEnergy||0)+1);var pts=100;
+ if(entry){entry.wins++;pts=entry.wins===1?300:entry.wins===2?500:1000;entry.due=S.moves+3;if(entry.wins>=3)delete map[id];}
+ S.score+=pts;waShowPoints(pts,entry?'苦手克服！':'学習正解','combo');
+ }else{S.learnStreak=0;map[id]={wins:0,due:S.moves+3};}
+ updateInfo();
+}
+async function waLearnContinue(res){
+ for(var i=0;i<3;i++){
+ var plan=waLearnPlan();if(!plan)break;
+ var burst=(S.learnEnergy||0)>=5;
+ if(!burst){if(res.chain<2)break;
+ var q=battleQ();if(!q)break;
+ board.hidden=true;$('#pv').hidden=true;var host=document.createElement('div');slot.appendChild(host);
+ var ok=await quizUI(q,host,{help:true,head:'CHAIN CONTINUE! '+res.chain+'連鎖・残り'+(3-i)+'回',next:'連鎖に戻る',old:q.old});
+ host.remove();board.hidden=false;$('#pv').hidden=false;record(q,ok,false);S.lastKey=q.key;S.tot[ok?'ok':'ng']++;waLearnAnswer(q,ok);if(!ok)break;
+ }else{S.learnEnergy=0;updateInfo();flash('⚡ LEARNING BURST!');}
+ var p=plan;S.b[p[0]][p[1]].t=p[2];render();flash('🐾 相棒が連鎖をつないだ！');await sleep(350);
+ waLearnMerge(res,await resolve(res.chain));
+ }
+}
 async function finishPuzzleTurn(res){
+  await waLearnContinue(res);
+  if(res.chain>=5){await summonChainAlly(res.chain,false,res);}
+  if(res.chain>=15){var p=waLearnPlan();if(p){S.b[p[0]][p[1]].t=p[2];render();flash("ヴェノヒドラ：……邪魔なのを変えておいた。");await sleep(500);waLearnMerge(res,await resolve(res.chain));}}
   await waJuniorPrank();
   // A cascade earns visible points once per completed move, not per animation frame.
-  if(res.chain>=2){var chainPts=waChainBonus(res.chain);S.score+=chainPts;updateInfo();waShowPoints(chainPts,res.chain+'連鎖ボーナス','combo');var scoreEl=$('#score');if(scoreEl&&scoreEl.animate)scoreEl.animate([{transform:'scale(1)',color:'#b87900'},{transform:'scale(1.35)',color:'#e79b00'},{transform:'scale(1)'}],{duration:650});}
+  if(res.chain>=2){var chainPts=Math.round(waChainBonus(res.chain)*waLearnMultiplier());S.score+=chainPts;updateInfo();waShowPoints(chainPts,res.chain+'連鎖ボーナス','combo');var scoreEl=$('#score');if(scoreEl&&scoreEl.animate)scoreEl.animate([{transform:'scale(1)',color:'#b87900'},{transform:'scale(1.35)',color:'#e79b00'},{transform:'scale(1)'}],{duration:650});}
 
   // Relay: a new matching move can continue the previous cascade's streak.
   // The relay expires after one move; special ally rewards still require a real 5+ chain.
@@ -3506,12 +3544,6 @@ async function finishPuzzleTurn(res){
     S.relayChain=0;
   }else S.relayChain=res.chain>=2?res.chain:0;
   waFeverAfterMove(res);
-  if(res.chain>=5){
-    // The ally's special quiz awards a bonus to the next normal shot.
-    // It must NOT bypass the standard three-charge attack cycle.
-    await summonChainAlly(res.chain,false,res);
-    flash(res.chain>=10?'🌟 ゼクシオン登場！ 3チャージで攻撃':'✨ セレス登場！ 3チャージで攻撃');
-  }
   if(S.mode==='ep1'){
     if(Math.random()<(res.chain>=2?0.9:0.55))await waPre1MiniGame();
   }
@@ -3543,7 +3575,8 @@ async function finishPuzzleTurn(res){
   updateInfo();
   S.locked=false;updateInfo();
 }
-async function resolve(){
+async function resolve(offset){
+  offset=offset||0;
   var cleared=0,chain=0,four=0,five=0,colors=[0,0,0,0,0];
   while(true){
     var m=findMatches(); if(!m.length) break;
@@ -3561,10 +3594,10 @@ async function resolve(){
         if(rr>=0&&rr<N&&cc>=0&&cc<N&&S.b[rr][cc]&&S.b[rr][cc].t<0) all[rr+','+cc]=1;
       });
     });
-    showChainCount(chain);
-    SFX.match(chain);render(all);await sleep(280);
+    showChainCount(chain+offset);
+    SFX.match(chain+offset);render(all);await sleep(280);
     Object.keys(all).forEach(function(k){var p=k.split(',');S.b[+p[0]][+p[1]]=null});
-    gravity(chain);render();await sleep(330);
+    gravity(chain+offset);render();await sleep(330);
   }
   if(chain>=3){
     var candidates=[];
@@ -3623,6 +3656,8 @@ async function addJama(n){
 
 /* ---------- asking ---------- */
 function battleQ(){
+  var review=S.learnReview||{},due=Object.keys(review).filter(function(id){return BYID[id]&&BYID[id].mode===S.mode&&review[id].due<=S.moves&&(!S.lastKey||S.lastKey.split('|')[0]!==id)});
+  if(due.length){var card=BYID[due[0]],v=variants(card);if(v.length){var q=makeQ(card,v[Math.floor(Math.random()*v.length)]);if(q){q.old=true;return q;}}}
   var cur=stages()[S.stage].cards;
   if(S.stage>0&&Math.random()<.2){
     var old=[];for(var i=0;i<S.stage;i++)stages()[i].cards.forEach(function(c){old.push(c)});
@@ -3643,6 +3678,7 @@ async function askQuiz(n,chain){
   S.lastKey=q.key;
   record(q,ok,false);
   if(ok){S.tot.ok++;S.score+=30}else{S.tot.ng++}
+  waLearnAnswer(q,ok);
   return ok;
 }
 async function runTest(cards,o){
