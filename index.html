@@ -2285,9 +2285,8 @@ function waOpeningObserve(){var root=document.querySelector('#app');if(root)new 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waOpeningObserve);else setTimeout(waOpeningObserve,0);
 
 function waStageMusicChoice(stage){
-  var key=String(S.mode)+':'+stage;
+  var key=waMusicFile();
   if(key!==WA_STAGE_MUSIC_KEY){
-    waStopUserMusic();
     WA_STAGE_MUSIC_KEY=key;
     WA_STAGE_MUSIC_CHOICE='user-mp3';
     WA_SCORE_STATE={key:key,cursor:0,startedAt:0};
@@ -2328,57 +2327,43 @@ function waScoreNote(a,when,n,d,kind,v){
 var WA_USER_MUSIC=null, WA_USER_MUSIC_TRACKS={}, WA_USER_MUSIC_TIMER=null, WA_USER_MUSIC_FADE=null, WA_USER_MUSIC_CHAIN_START=0;
 function waMusicFile(){
   var stage=(typeof S!=='undefined')?Number(S.stage):0;
-  if(stage>=7)return './stage8_10_final_battle.mp3';
-  if(stage>=4)return './stage5_7_v4.mp3';
-  if(stage>=1)return './stage2_4_adventure.mp3';
-  return './high_score_victory.mp3';
+  return stage>=7?'./stage8_10_final_battle.mp3':stage>=3?'./stage5_7_v4.mp3':'./stage2_4_adventure.mp3';
+}
+var WA_BGM_BASE=.045, WA_BGM_LAST_CHAIN=0;
+function waBgmLevel(a,level,seconds){
+  if(!a)return;
+  if(a.waGain){var g=a.waGain.gain,t=a.waGain.context.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(level,t,Math.max(.015,seconds/3));}
+  else {clearInterval(WA_USER_MUSIC_FADE);var from=a.volume,start=Date.now();WA_USER_MUSIC_FADE=setInterval(function(){var p=Math.min(1,(Date.now()-start)/(seconds*1000));a.volume=from+(level-from)*p;if(p>=1){clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;}},40);}
 }
 function waStopUserMusic(){
-  clearTimeout(WA_USER_MUSIC_TIMER);WA_USER_MUSIC_TIMER=null;clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;WA_USER_MUSIC_CHAIN_START=0;
-  Object.keys(WA_USER_MUSIC_TRACKS).forEach(function(key){
-    var a=WA_USER_MUSIC_TRACKS[key];a.pause();try{a.currentTime=0;}catch(e){}
-  });
-  WA_USER_MUSIC=null;
+  clearTimeout(WA_USER_MUSIC_TIMER);WA_USER_MUSIC_TIMER=null;clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;WA_BGM_LAST_CHAIN=0;
+  Object.keys(WA_USER_MUSIC_TRACKS).forEach(function(key){var a=WA_USER_MUSIC_TRACKS[key];a.pause();try{a.currentTime=0;}catch(e){}});WA_USER_MUSIC=null;
 }
 function waPrepareUserMusic(){
-  ['./high_score_victory.mp3','./stage2_4_adventure.mp3','./stage5_7_v4.mp3','./stage8_10_final_battle.mp3'].forEach(function(file){
-    if(!WA_USER_MUSIC_TRACKS[file]){
-      var a=new Audio(file);a.loop=false;a.preload='auto';a.volume=.003;
-      try{var ctx=ac();if(ctx){var source=ctx.createMediaElementSource(a),gain=ctx.createGain();gain.gain.value=.003;source.connect(gain);gain.connect(ctx.destination);a.waGain=gain;a.volume=1;}}catch(e){}
-      WA_USER_MUSIC_TRACKS[file]=a;
-    }
-  });
-  WA_USER_MUSIC=WA_USER_MUSIC_TRACKS[waMusicFile()];
-}
-function waScoreChain(choice){
-  if(!SND||!document.querySelector('.battle .board'))return;
-  waPrepareUserMusic();
-  var current=WA_USER_MUSIC;
-  Object.keys(WA_USER_MUSIC_TRACKS).forEach(function(key){
-    var a=WA_USER_MUSIC_TRACKS[key];if(a!==current&&!a.paused){a.pause();a.currentTime=0;}
-  });
-  clearTimeout(WA_USER_MUSIC_TIMER);
-  if(current.paused){
-    clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;
-    WA_USER_MUSIC_CHAIN_START=Date.now();if(current.waGain)current.waGain.gain.value=.003;else current.volume=.003;
-    try{current.currentTime=0;}catch(e){}
-    var p=current.play();
-    if(p&&p.catch)p.catch(function(err){console.warn('Stage music playback:',err);});
-    WA_USER_MUSIC_FADE=setInterval(function(){
-      if(current.paused){clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;return;}
-      var progress=Math.min(1,(Date.now()-WA_USER_MUSIC_CHAIN_START)/4000);
-      var level=.003+(.25-.003)*progress*progress; if(current.waGain)current.waGain.gain.value=level;else current.volume=level;
-      if(progress>=1){clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;}
-    },90);
+  var file=waMusicFile();
+  if(!WA_USER_MUSIC_TRACKS[file]){
+    var a=new Audio(file);a.loop=true;a.preload='auto';a.volume=WA_BGM_BASE;
+    try{var ctx=ac();if(ctx){var source=ctx.createMediaElementSource(a),gain=ctx.createGain();gain.gain.value=WA_BGM_BASE;source.connect(gain);gain.connect(ctx.destination);a.waGain=gain;a.volume=1;}}catch(e){}
+    WA_USER_MUSIC_TRACKS[file]=a;
   }
-  // Stop shortly after the last chain sound; subsequent cascades extend this window.
-  WA_USER_MUSIC_TIMER=setTimeout(function(){
-    clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;
-    if(current&&!current.paused){current.pause();try{current.currentTime=0;}catch(e){}}
-    WA_USER_MUSIC_TIMER=null;
-  },2600);
+  return WA_USER_MUSIC_TRACKS[file];
 }
-document.addEventListener('visibilitychange',function(){if(document.hidden){clearInterval(WA_USER_MUSIC_FADE);WA_USER_MUSIC_FADE=null;clearTimeout(WA_USER_MUSIC_TIMER);WA_USER_MUSIC_TIMER=null;WA_SCORE_STATE.cursor=0;Object.keys(WA_USER_MUSIC_TRACKS).forEach(function(k){WA_USER_MUSIC_TRACKS[k].pause();});}});
+function waBattleMusicSync(){
+  if(!SND||document.hidden||!document.querySelector('.battle .board')){if(WA_USER_MUSIC)waStopUserMusic();return;}
+  var a=waPrepareUserMusic();
+  if(WA_USER_MUSIC!==a){waStopUserMusic();WA_USER_MUSIC=a;waBgmLevel(a,WA_BGM_BASE,.15);}
+  if(a.paused&&!a.waPending){ac();a.waPending=true;try{var p=a.play();Promise.resolve(p).catch(function(){}).finally(function(){a.waPending=false;});}catch(e){a.waPending=false;}}
+}
+function waScoreChain(choice,n){
+  waBattleMusicSync();var a=WA_USER_MUSIC;if(!a)return;
+  WA_BGM_LAST_CHAIN=Date.now();clearTimeout(WA_USER_MUSIC_TIMER);
+  waBgmLevel(a,Math.min(.25,.085+Math.max(1,Number(n)||1)*.025),.28);
+  WA_USER_MUSIC_TIMER=setTimeout(function(){if(WA_USER_MUSIC===a)waBgmLevel(a,WA_BGM_BASE,1.5);WA_USER_MUSIC_TIMER=null;},2600);
+}
+function waBattleMusicObserve(){var root=document.querySelector('#app');if(root)new MutationObserver(waBattleMusicSync).observe(root,{childList:true});waBattleMusicSync();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waBattleMusicObserve);else setTimeout(waBattleMusicObserve,0);
+['pointerdown','touchend','click','keydown','visibilitychange'].forEach(function(e){document.addEventListener(e,waBattleMusicSync,{passive:true});});
+window.addEventListener('pagehide',waStopUserMusic);
 // Final-boss-only victory fanfare. Loaded ahead of time; never loops.
 var WA_FINAL_FANFARE=null;
 function waPrepareFinalFanfare(){
@@ -2405,7 +2390,7 @@ var SFX={
     try{
       var stage=(typeof S!=='undefined'&&Number.isFinite(S.stage))?Math.max(0,Math.min(9,S.stage)):0;
       var n=Math.max(1,Math.floor(chain));
-      var choice=waStageMusicChoice(stage);try{waScoreChain(choice);}catch(musicError){console.warn('Chain score error',musicError);tone(523.25,0,.14,'triangle',.025);tone(659.25,.15,.14,'triangle',.025);}return; // Stage 1-7 randomized, 8-10 castle
+      var choice=waStageMusicChoice(stage);try{waScoreChain(choice,n);}catch(musicError){console.warn('Chain score error',musicError);tone(523.25,0,.14,'triangle',.025);tone(659.25,.15,.14,'triangle',.025);}return; // Stage 1-7 randomized, 8-10 castle
       WA_MARIO_LAST_STAGE=stage;
       var hz=function(m){return 440*Math.pow(2,(m-69)/12)};
       // The supplied two-page score's opening melody, transcribed into MIDI notes.
@@ -2481,7 +2466,7 @@ function bindSnd(){
     try{localStorage.setItem('wordarrow-snd',SND?'1':'0')}catch(e){}
     lab();
     if(SND){
-      waOpeningSync();
+      waOpeningSync();waBattleMusicSync();
       var a=ac();
       if(a&&a.state!=='running'){
         a.resume().then(function(){SFX.good()}).catch(function(e){console.warn('Sound unlock',e)});
