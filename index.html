@@ -2735,7 +2735,7 @@ function jamaCount(){var n=0;for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(S.b[r][c
 // Standard assist: in 40% of refill events, try to place ONE color
 // which completes a real 3-match. If no legal candidate exists, refill normally.
 function assistRefill(holes,chainDepth){
- var chance=(S.feverMoves>0?.96:chainDepth>=7?.88:chainDepth>=5?.78:chainDepth>=3?.68:.55);
+ var chance=chainDepth>=5?0:chainDepth>=3?.08:(S.feverMoves>0?.45:.25);
  if(!holes.length||Math.random()>=chance)return false;
  var choices=[],b=S.b;
  function at(r,c){return r>=0&&r<N&&c>=0&&c<N&&b[r][c]?b[r][c].t:-9}
@@ -2761,7 +2761,7 @@ function gravity(chainDepth){
     for(r=w;r>=0;r--){S.b[r][c]={t:S.q[c].shift(),f:w+1};holes.push([r,c]);fillQ(c)}
   }
   assistRefill(holes,chainDepth||0);
-  if(S.feverMoves>0)assistRefill(holes,chainDepth||0);
+  // One refill assist only, even during fever.
 }
 function renderPv(){
   var pv=$('#pv'); if(!pv||!S.q) return;
@@ -3522,14 +3522,15 @@ function waLearnAnswer(q,ok){
  updateInfo();
 }
 async function waLearnContinue(res){
- for(var i=0;i<3;i++){
+ for(var i=0;i<1;i++){
+ if(res.chain<2||res.chain>=5)break;
  var plan=waLearnPlan();if(!plan)break;
  var burst=(S.learnEnergy||0)>=5;
  if(!burst){if(res.chain<2)break;
  var q=battleQ();if(!q)break;
  board.hidden=true;$('#pv').hidden=true;var host=document.createElement('div');slot.appendChild(host);
  host.className='wa-continue-host';
- var ok=await quizUI(q,host,{help:true,head:'連鎖継続問題',continueChain:res.chain,continueLeft:3-i,next:'連鎖に戻る',old:q.old});
+ var ok=await quizUI(q,host,{help:true,head:'連鎖継続問題',continueChain:res.chain,continueLeft:1-i,next:'連鎖に戻る',old:q.old});
  host.remove();board.hidden=false;$('#pv').hidden=false;record(q,ok,false);S.lastKey=q.key;S.tot[ok?'ok':'ng']++;waLearnAnswer(q,ok);if(!ok)break;
  }else{S.learnEnergy=0;updateInfo();flash('⚡ LEARNING BURST!');}
  var p=plan;S.b[p[0]][p[1]].t=p[2];render();flash('🐾 相棒が連鎖をつないだ！');await sleep(350);
@@ -3539,7 +3540,7 @@ async function waLearnContinue(res){
 async function finishPuzzleTurn(res){
   await waLearnContinue(res);
   if(res.chain>=5){await summonChainAlly(res.chain,false,res);}
-  if(res.chain>=15){var p=waLearnPlan();if(p){S.b[p[0]][p[1]].t=p[2];render();flash("ヴェノヒドラ：……邪魔なのを変えておいた。");await sleep(500);waLearnMerge(res,await resolve(res.chain));}}
+  // No additional forced cascade after the ally reward.
   await waJuniorPrank();
   // Reconcile final multiplier without subtracting already earned points.
   var due=Math.max(0,Math.round(waChainBonus(res.chain)*waLearnMultiplier())-(S.comboPaid||0));if(due){S.score+=due;waShowPoints(due,'連鎖倍率追加','combo');updateInfo();}
@@ -3553,15 +3554,15 @@ async function finishPuzzleTurn(res){
     S.relayChain=0;
   }else S.relayChain=res.chain>=2?res.chain:0;
   waFeverAfterMove(res);
-  if(S.mode==='ep1'){
-    if(Math.random()<(res.chain>=2?0.9:0.55))await waPre1MiniGame();
+  if(S.mode==='ep1'&&res.chain<5){
+    if(Math.random()<0.30)await waPre1MiniGame();
   }
-  if(S.mode==='e'||S.mode==='e5'){
+  if((S.mode==='e'||S.mode==='e5')&&res.chain<5){
     // Every third completed move offers a word-spelling rearrangement challenge.
     // Other turns retain the existing English mini-game rotation.
     waSpellTurnCounter++;
     if(waSpellTurnCounter%3===0)await waSpellingChallenge();
-    else if(Math.random()<(res.chain>=2?0.9:0.3))await waBattleEnglishMini();
+    else if(Math.random()<0.25)await waBattleEnglishMini();
   }
   var learningBonus=await learningTileChallenge();
   S.pendingSpecial=(res.five?'🌈レインボー×'+res.five+' ':'')+(res.four?'➶貫通×'+res.four:'');
@@ -3584,11 +3585,20 @@ async function finishPuzzleTurn(res){
   updateInfo();
   S.locked=false;updateInfo();
 }
+// At the cascade cap, settle the board without removing special items or obstacles.
+function waSettleChainBoard(){
+ for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+  var tile=S.b[r][c];if(!tile||tile.t<0)continue;
+  var old=tile.t, choices=[old].concat(shuffle([0,1,2,3,4]).filter(function(t){return t!==old}));
+  tile.t=choices.find(function(t){return !(c>=2&&S.b[r][c-1].t===t&&S.b[r][c-2].t===t)&&!(r>=2&&S.b[r-1][c].t===t&&S.b[r-2][c].t===t);});
+ }
+}
 async function resolve(offset,reward){
   offset=offset||0;
   var cleared=0,chain=0,four=0,five=0,colors=[0,0,0,0,0];
   while(true){
     var m=findMatches(); if(!m.length) break;
+    if(chain+offset>=10){waSettleChainBoard();render();break;}
     var special=specialMatches();four+=special.four;five+=special.five;
     if(special.five)flash('🌈 レインボーアロー ×'+special.five+' 獲得！');
     else if(special.four)flash('➶ 貫通アロー ×'+special.four+' 獲得！');
