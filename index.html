@@ -836,7 +836,7 @@ body.wa-on-title{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:699px){.battle.final-boss .arena.stage-scenery::after{left:7px;bottom:7px;font-size:11px;padding:3px 5px}}
 </style>
-<style>.wa-chain-score{display:block;text-align:center;font-size:.52em;color:#ffe27a;text-shadow:0 2px 3px #18213a,0 0 8px #18213a;letter-spacing:.02em}</style><style>.wa-ally-block-message{position:absolute;z-index:120;top:8%;left:5%;right:5%;padding:10px 8px;background:#fff8db;color:#533b13;border:2px solid #d5a746;border-radius:14px;text-align:center;font-weight:900;font-size:clamp(13px,3.8vw,20px);box-shadow:0 4px 14px #0004;pointer-events:none}</style></head><body>
+<style>.wa-chain-score{display:block;text-align:center;font-size:.52em;color:#ffe27a;text-shadow:0 2px 3px #18213a,0 0 8px #18213a;letter-spacing:.02em}</style><style>.wa-ally-block-message{position:absolute;z-index:120;top:8%;left:5%;right:5%;padding:10px 8px;background:#fff8db;color:#533b13;border:2px solid #d5a746;border-radius:14px;text-align:center;font-weight:900;font-size:clamp(13px,3.8vw,20px);box-shadow:0 4px 14px #0004;pointer-events:none}</style><style>.wa-combo-hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;background:#203c60;color:white;border-radius:8px;padding:4px 8px;font-size:11px;line-height:1.2}.wa-combo-hud b{color:#ffe17c;font-size:15px;font-variant-numeric:tabular-nums}.wa-combo-target{color:#ffe17c;font-weight:800}.wa-combo-rank{padding:10px;border:1px solid #b9c8dc;border-radius:12px;background:#edf4ff;color:#203c60}.wa-combo-rank h3{font-size:15px;margin:0 0 6px}.wa-combo-rank ol{margin:0;padding-left:25px;font-size:13px}#score{white-space:nowrap;font-variant-numeric:tabular-nums}</style></head><body>
 <title>ワードアロー</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2584,7 +2584,7 @@ function cardHTML(c,o){
 }
 
 /* ---------- screens ---------- */
-function bestLine(m){var r=RK[m][0];return r?'<span class="best">ベスト <b>'+esc(r.name)+'</b>　'+r.score+' pt</span>':'<span class="best">まだ記録がありません</span>'}
+function bestLine(m){var r=RK[m][0];return r?'<span class="best">ベスト <b>'+esc(r.name)+'</b>　'+Number(r.score).toLocaleString('ja-JP')+' pt</span>':'<span class="best">まだ記録がありません</span>'}
 function showTitle(){
   var m=S.mode,savedPlan=lsj('wordarrow-plan-'+m,null),saved=planOK(savedPlan)?progGet(m):0;
   app.innerHTML=
@@ -2609,7 +2609,7 @@ function showTitle(){
    '</ol>'+
    '<div class="row" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="snd" id="snd"></button>'+bestLine(m)+'</div>'+
    '<div class="actions">'+
-    '<button type="button" class="btn" id="wa-shared-ranking" style="background:#eaf3ff;border:2px solid #5375a8;color:#18375e;font-weight:900">🏆 みんなのランキングを見る</button>'+
+    waComboPanel()+'<button type="button" class="btn" id="wa-shared-ranking" style="background:#eaf3ff;border:2px solid #5375a8;color:#18375e;font-weight:900">🏆 みんなのランキングを見る</button>'+
     '<button type="button" class="btn" id="wa-ten-start">🍚 10問チャレンジ（相棒にご飯）</button>'+
     '<p class="lead" style="font-size:.9em;margin:0 0 10px">10問に挑戦して、相棒にご飯をあげよう！</p>'+
     '<button type="button" class="btn primary" id="go0">'+MODE_NAME[m]+'をはじめから</button>'+
@@ -2621,7 +2621,7 @@ function showTitle(){
   '</section>';
   bindSnd();
   app.querySelectorAll('.modebtn').forEach(function(b){b.onclick=function(){S.mode=b.dataset.m;lsw('wordarrow-mode',S.mode);showTitle()}});
-  function start(si){waStopFinalFanfare();WA_STAGE_MUSIC_KEY='';waStopTitleTheme();window.dispatchEvent(new Event('wa:companion-new-run'));S.tot={ok:0,ng:0};S.miss={};S.score=0;S.learnStreak=0;S.learnEnergy=0;S.learnReview={};S.used={};S.usedCard={};if(si===0)waSetEnergy(0);showStudy(si)}
+  function start(si){waStopFinalFanfare();WA_STAGE_MUSIC_KEY='';waStopTitleTheme();window.dispatchEvent(new Event('wa:companion-new-run'));S.tot={ok:0,ng:0};S.miss={};S.score=0;S.comboRun=null;S.comboBest=0;S.comboNow=0;S.comboPaid=0;S.comboRecord=false;S.learnStreak=0;S.learnEnergy=0;S.learnReview={};S.used={};S.usedCard={};if(si===0)waSetEnergy(0);showStudy(si)}
   $('#wa-ten-start').onclick=function(){if(window.WATenChallenge)window.WATenChallenge.open(S.mode);else alert('10問チャレンジを読み込めませんでした。')};
   $('#go0').onclick=function(){
     var plan=makePlan(m);lsw('wordarrow-plan-'+m,plan);progSet(m,0);applyPlan(m,plan);start(0);
@@ -2672,7 +2672,7 @@ function rkHTML(m,hi){
   var rk=RK[m];
   if(!rk.length) return '<p class="lead" style="margin-bottom:16px">まだ記録がありません。</p>';
   return '<ol class="rk">'+rk.map(function(r,i){
-    return '<li'+(i===hi?' class="me"':'')+'><span class="no">'+(i+1)+'</span><span class="nm">'+esc(r.name)+'</span><span class="pt">'+r.score+' pt</span><span class="st">STAGE '+r.stages+(r.date?'　'+r.date:'')+'</span></li>';
+    return '<li'+(i===hi?' class="me"':'')+'><span class="no">'+(i+1)+'</span><span class="nm">'+esc(r.name)+'</span><span class="pt">'+Number(r.score).toLocaleString('ja-JP')+' pt</span><span class="st">STAGE '+r.stages+(r.date?'　'+r.date:'')+'</span></li>';
   }).join('')+'</ol>';
 }
 function showRanking(){
@@ -2680,7 +2680,7 @@ function showRanking(){
   window.scrollTo(0,0);
   app.innerHTML='<section><div class="head"><p class="eyebrow">ランキング</p><h2>みんなのランキング</h2></div>'+
     '<div id="wa-page-unified-rank" class="wa-unified-page-rank"><p>🏆 総合ランキング TOP 10 を読み込み中…</p></div>'+
-    '<div class="actions" style="max-width:520px"><button type="button" class="btn ghost" id="back">もどる</button></div></section>';
+    waComboPanel()+'<div class="actions" style="max-width:520px"><button type="button" class="btn ghost" id="back">もどる</button></div></section>';
   $('#back').onclick=showTitle;
   if(typeof window.WAUnifiedRankingRender==='function')window.WAUnifiedRankingRender('wa-page-unified-rank');
 }
@@ -2809,7 +2809,7 @@ function updateInfo(){
   var cs=chargeStat(),pips='';
   for(var k=0;k<3;k++) pips+=k<S.charge.length?'●':'○';
   i.innerHTML='<span>チャージ '+pips+(S.charge.length?'　合計 '+Math.round(cs.P)+' ×'+cs.M.toFixed(1)+(cs.four?' ➶'+cs.four:'')+(cs.five?' 🌈'+cs.five:''):'')+'</span>'+(S.allyPointMultiplier>1?'<span class="ally-boost-status">✨ 次の攻撃ポイント×'+S.allyPointMultiplier+'</span>':'')+'<span>学習 '+(S.learnStreak||0)+'連続正解 ×'+waLearnMultiplier()+'</span><span>学習エナジー '+(S.learnEnergy||0)+'/5</span><span>れんぞく正解 '+S.streak+'</span><span>じゃま '+jamaCount()+'</span>';
-  $('#score').textContent=S.score+' pt';
+  $('#score').textContent=S.score.toLocaleString('ja-JP')+' pt';waComboDraw();
   window.dispatchEvent(new CustomEvent('wa:companion-score',{detail:{score:S.score,mode:S.mode}}));
   if(!$('#finish-action'))i.insertAdjacentHTML('beforeend','<div class="finish-row" id="finish-action" hidden><button type="button" class="finish-btn" id="finish-btn">🚀 今すぐ発射！</button></div>');
   var fin=$('#finish-action');
@@ -2827,7 +2827,13 @@ function flash(msg){
 
 function waLearnMultiplier(){var n=S.learnStreak||0;return n>=10?3:n>=7?2.5:n>=5?2:n>=4?1.8:n>=3?1.5:n>=2?1.2:1;}
 function waChainBonus(n){var p=[0,0,50,120,250,500,750,1000,1500,2000,3000];if(n<=10)return p[n]||0;var knots=[[10,3000],[15,8000],[20,15000],[25,25000],[30,40000]];for(var i=1;i<knots.length;i++)if(n<=knots[i][0])return Math.round(knots[i-1][1]+(n-knots[i-1][0])*(knots[i][1]-knots[i-1][1])/5);return 40000+(n-30)*3000;}
-function showChainCount(chain){
+function waComboRows(){return lsj('wa-combo-rank-v1',[])||[];}
+function waComboBest(){return Math.max(0,...waComboRows().map(r=>Number(r.chain)||0));}
+function waComboPanel(){var rows=waComboRows();return '<div class="wa-combo-rank"><h3>⚡ コンボランキング TOP 10（この端末）</h3>'+ (rows.length?'<ol>'+rows.map(r=>'<li>'+esc(r.name)+'　<strong>'+r.chain+' CHAIN</strong>　'+esc(r.course)+'</li>').join('')+'</ol>':'<p>まだ記録がありません</p>')+'</div>';}
+function waComboDraw(){var el=$('#wa-combo-hud');if(!el)return;var n=S.comboNow||0,b=waComboBest();el.innerHTML='<span>⚡ 現在 <b>'+n+'</b></span><span>今回最高 <b>'+(S.comboBest||0)+'</b></span><span>自己最高 <b>'+b+'</b></span><span class="wa-combo-target">'+(S.comboRecord&&n===b?'NEW RECORD!':'あと '+Math.max(1,b-n+1)+' 連鎖で記録更新！')+'</span>';}
+function waComboStep(n){var old=waComboBest();S.comboNow=n;S.comboBest=Math.max(S.comboBest||0,n);if(n>old)S.comboRecord=true;var rows=waComboRows(),id=S.comboRun||(S.comboRun=Date.now()+'-'+Math.random());var row=rows.find(r=>r.id===id);if(!row||n>row.chain){rows=rows.filter(r=>r.id!==id);rows.push({id:id,chain:n,name:lsj('wordarrow-name','ななし')||'ななし',course:MODE_NAME[S.mode]});rows.sort((a,b)=>b.chain-a.chain);lsw('wa-combo-rank-v1',rows.slice(0,10));}waComboDraw();var target=Math.round(waChainBonus(n)*waLearnMultiplier()),delta=Math.max(0,target-(S.comboPaid||0));S.comboPaid=(S.comboPaid||0)+delta;S.score+=delta;updateInfo();if(delta)waShowPoints(delta,'連鎖ボーナス','combo');var el=$('#score');if(el?.animate)el.animate([{transform:'scale(1.15)',color:'#d99000'},{transform:'scale(1)'}],{duration:350});var f=880*Math.pow(2,Math.min(n-1,12)/12);tone(f,0,.22,'sine',.055);tone(f*2.01,.015,.14,'sine',.018);return delta;}
+function waComboReset(){S.comboNow=0;S.comboPaid=0;S.comboRecord=false;waComboDraw();}
+function showChainCount(chain,delta){
   if(chain===5||chain===10)window.WACompanion?.react(chain===5?'five':'ten',chain===5?3:4);
   if(!slot)return;
   // Let successive numbers briefly coexist, like an arcade score cascade.
@@ -2836,7 +2842,7 @@ function showChainCount(chain){
   el.style.setProperty('--chain-x',((chain%3)-1)*23+'px');
   el.style.top=(40+(chain%3)*5)+'%';
   el.setAttribute('aria-label',chain+'連鎖');
-  el.innerHTML='<span class="wa-chain-number">'+chain+'</span>CHAIN!'+(chain>=2?'<span class="wa-chain-score">BONUS +'+Math.round(waChainBonus(chain)*waLearnMultiplier()).toLocaleString()+' pt</span>':'');
+  el.innerHTML='<span class="wa-chain-number">'+chain+'</span>CHAIN!'+(chain>=2?'<span class="wa-chain-score">BONUS +'+(delta||0).toLocaleString()+' pt</span>':'');
   slot.appendChild(el);
   setTimeout(function(){el.remove();},1150);
 }
@@ -2862,6 +2868,7 @@ function startBattle(){
   app.innerHTML=
   '<section class="battle'+(S.stage===9?' final-boss':'')+'" id="battle">'+
    '<div class="bar"><span class="stg">STAGE '+(S.stage+1)+'</span><span class="stn">'+MODE_NAME[S.mode]+'　'+st.name+'</span><button type="button" class="snd" id="snd"></button><span class="sc" id="score"></span></div>'+
+   '<div id="wa-combo-hud" class="wa-combo-hud"></div>'+
    '<div class="arena stage-scenery" style="--stage-bg:url(assets/stage-bg-'+String(STAGE_BG_ORDER[S.stage]).padStart(2,'0')+'.webp)">'+'<div class="mon'+' illustrated-mon'+'" id="mon" style="--ms:'+(100+S.stage*10)+'px">'+'<img class="monster-portrait" src="assets/monster-'+String(STAGE_MONSTER_ORDER[S.stage]).padStart(2,'0')+'.webp" alt="'+esc(mon.name)+'"><span class="monster-sweat" aria-hidden="true">💦</span><span class="monster-pain" aria-hidden="true">うぅ…</span>'+'</div><div class="mname">'+mon.name+'</div>'+
    '<div class="hp" role="progressbar" aria-label="モンスターの体力"><i id="hpfill"></i><b id="hptxt"></b></div><div class="wa-energy" id="wa-energy" role="status" aria-live="polite"><span class="wa-energy-label">✨ 連鎖フィーバー</span><span class="wa-energy-track"></span><span class="wa-energy-count">0/5</span></div><div class="wa-enemy-warning" id="wa-enemy-warning" hidden></div></div>'+
    '<div class="slot" id="slot"><div class="pv" id="pv" aria-hidden="true"></div><div class="board" id="board"></div></div>'+
@@ -3118,7 +3125,7 @@ async function swapTry(r1,c1,r2,c2){
   if(!findMatches().length){
     await sleep(200);S.b[r1][c1]=A;S.b[r2][c2]=B;render();S.locked=false;flash('そろいません');return;
   }
-  S.moves++;
+  S.moves++;waComboReset();
   var res=await resolve();
   await finishPuzzleTurn(res);
 }
@@ -3549,9 +3556,9 @@ async function finishPuzzleTurn(res){
   if(res.chain>=5){await summonChainAlly(res.chain,false,res);}
   if(res.chain>=15){var p=waLearnPlan();if(p){S.b[p[0]][p[1]].t=p[2];render();flash("ヴェノヒドラ：……邪魔なのを変えておいた。");await sleep(500);waLearnMerge(res,await resolve(res.chain));}}
   await waJuniorPrank();
-  // A cascade earns visible points once per completed move, not per animation frame.
-  if(res.chain>=2){var chainPts=Math.round(waChainBonus(res.chain)*waLearnMultiplier());S.score+=chainPts;updateInfo();waShowPoints(chainPts,res.chain+'連鎖ボーナス','combo');var scoreEl=$('#score');if(scoreEl&&scoreEl.animate)scoreEl.animate([{transform:'scale(1)',color:'#b87900'},{transform:'scale(1.35)',color:'#e79b00'},{transform:'scale(1)'}],{duration:650});}
-
+  // Reconcile final multiplier without subtracting already earned points.
+  var due=Math.max(0,Math.round(waChainBonus(res.chain)*waLearnMultiplier())-(S.comboPaid||0));if(due){S.score+=due;waShowPoints(due,'連鎖倍率追加','combo');updateInfo();}
+  waComboReset();
   // Relay: a new matching move can continue the previous cascade's streak.
   // The relay expires after one move; special ally rewards still require a real 5+ chain.
   if(res.chain>0&&S.relayChain>=2){
@@ -3592,7 +3599,7 @@ async function finishPuzzleTurn(res){
   updateInfo();
   S.locked=false;updateInfo();
 }
-async function resolve(offset){
+async function resolve(offset,reward){
   offset=offset||0;
   var cleared=0,chain=0,four=0,five=0,colors=[0,0,0,0,0];
   while(true){
@@ -3611,7 +3618,7 @@ async function resolve(offset){
         if(rr>=0&&rr<N&&cc>=0&&cc<N&&S.b[rr][cc]&&S.b[rr][cc].t<0) all[rr+','+cc]=1;
       });
     });
-    showChainCount(chain+offset);
+    var delta=reward===false?0:waComboStep(chain+offset);showChainCount(chain+offset,delta);
     SFX.match(chain+offset);render(all);await sleep(280);
     Object.keys(all).forEach(function(k){var p=k.split(',');S.b[+p[0]][+p[1]]=null});
     gravity(chain+offset);render();await sleep(330);
@@ -3637,7 +3644,7 @@ async function activateItemSwap(r1,c1,r2,c2){
  if(a.item)specials.push({kind:a.item,r:r2,c:c2,color:b.t});
  if(b.item)specials.push({kind:b.item,r:r1,c:c1,color:a.t});
  if(!specials.length)return;
- S.locked=true;S.moves++;
+ S.locked=true;S.moves++;waComboReset();
  S.b[r1][c1]=b;S.b[r2][c2]=a;
  var affected={};
  specials.forEach(function(sp){
@@ -3654,8 +3661,8 @@ async function activateItemSwap(r1,c1,r2,c2){
  SFX.match(2);render(affected);await sleep(320);
  Object.keys(affected).forEach(function(k){var p=k.split(',');S.b[+p[0]][+p[1]]=null});
  gravity();render();await sleep(330);
- var cascade=await resolve();
- await finishPuzzleTurn({cleared:n+cascade.cleared,chain:Math.max(1,cascade.chain),four:cascade.four,five:cascade.five,colors:cascade.colors});
+ waComboStep(1);var cascade=await resolve(1);
+ await finishPuzzleTurn({cleared:n+cascade.cleared,chain:1+cascade.chain,four:cascade.four,five:cascade.five,colors:cascade.colors});
 }
 async function activateItem(r,c){
  // Backward-compatible tap: ask the player to swap the item with a color.
@@ -3668,7 +3675,7 @@ async function addJama(n){
   if(n<=0) return;
   shuffle(free).slice(0,n).forEach(function(p){S.b[p[0]][p[1]]={t:-1,f:0}});
   render();flash('じゃまブロックが出た！');await sleep(500);
-  if(findMatches().length){await resolve()}
+  if(findMatches().length){await resolve(0,false)}
 }
 
 /* ---------- asking ---------- */
@@ -3857,7 +3864,7 @@ function showFinal(cleared){
   if(done) SFX.fan();
   app.innerHTML=
   '<section><div class="head"><p class="eyebrow">'+MODE_NAME[m]+'　STAGE '+cleared+' まで到達</p><h2>'+(done?MONS[9].name+'を倒した！':'ここまでの記録')+'</h2></div>'+
-  '<div class="sum"><div class="bignum">'+S.score+'<small style="font-size:.4em"> pt</small></div><p class="lead">'+S.tot.ok+'問正解 / '+tot+'問（正答率 '+acc+'%）</p></div>'+
+  '<div class="sum"><div class="bignum">'+S.score.toLocaleString('ja-JP')+'<small style="font-size:.4em"> pt</small></div><p class="lead">'+S.tot.ok+'問正解 / '+tot+'問（正答率 '+acc+'%）</p></div>'+
   (qual?'<div class="namebox" id="nbox"><div class="verdict ok">'+(isBest?'最高記録を更新！':'ランクイン！')+'</div><label for="nm">名前を残そう</label><input id="nm" maxlength="10" autocomplete="off" value="'+esc(lastName)+'" placeholder="10文字まで"><button type="button" class="btn primary" id="save">記録する</button></div>':'')+
   '<div id="rkbox"><p class="sec">'+MODE_NAME[m]+'のランキング（この端末）</p>'+rkHTML(m,-1)+'</div>'+
   (m==='wh'?'<div id="wa-world-ranking-result"></div>':'')+
