@@ -2829,9 +2829,9 @@ function waLearnMultiplier(){var n=S.learnStreak||0;return n>=10?3:n>=7?2.5:n>=5
 function waChainBonus(n){var p=[0,0,50,120,250,500,750,1000,1500,2000,3000];if(n<=10)return p[n]||0;var knots=[[10,3000],[15,8000],[20,15000],[25,25000],[30,40000]];for(var i=1;i<knots.length;i++)if(n<=knots[i][0])return Math.round(knots[i-1][1]+(n-knots[i-1][0])*(knots[i][1]-knots[i-1][1])/5);return 40000+(n-30)*3000;}
 function waComboRows(){return lsj('wa-combo-rank-v1',[])||[];}
 function waComboBest(){return Math.max(0,...waComboRows().map(r=>Number(r.chain)||0));}
-function waComboPanel(){var rows=waComboRows();return '<div class="wa-combo-rank"><h3>⚡ コンボランキング TOP 10（この端末）</h3>'+ (rows.length?'<ol>'+rows.map(r=>'<li>'+esc(r.name)+'　<strong>'+r.chain+' CHAIN</strong>　'+esc(r.course)+'</li>').join('')+'</ol>':'<p>まだ記録がありません</p>')+'</div>';}
+function waComboPanel(){var rows=waComboRows();return '<div class="wa-online-combo"><h3>🏆 みんなのコンボランキング TOP 10</h3><div class="wa-online-combo-list">読み込み中…</div><button type="button" class="btn ghost" onclick="WAComboOnline.refresh()">更新</button></div><div class="wa-combo-rank"><h3>⚡ コンボランキング TOP 10（この端末）</h3>'+ (rows.length?'<ol>'+rows.map(r=>'<li>'+esc(r.name)+'　<strong>'+r.chain+' CHAIN</strong>　'+esc(r.course)+'</li>').join('')+'</ol>':'<p>まだ記録がありません</p>')+'</div>';}
 function waComboDraw(){var el=$('#wa-combo-hud');if(!el)return;var n=S.comboNow||0,b=waComboBest();el.innerHTML='<span>⚡ 現在 <b>'+n+'</b></span><span>今回最高 <b>'+(S.comboBest||0)+'</b></span><span>自己最高 <b>'+b+'</b></span><span class="wa-combo-target">'+(S.comboRecord&&n===b?'NEW RECORD!':'あと '+Math.max(1,b-n+1)+' 連鎖で記録更新！')+'</span>';}
-function waComboStep(n){var old=waComboBest();S.comboNow=n;S.comboBest=Math.max(S.comboBest||0,n);if(n>old)S.comboRecord=true;var rows=waComboRows(),id=S.comboRun||(S.comboRun=Date.now()+'-'+Math.random());var row=rows.find(r=>r.id===id);if(!row||n>row.chain){rows=rows.filter(r=>r.id!==id);rows.push({id:id,chain:n,name:lsj('wordarrow-name','ななし')||'ななし',course:MODE_NAME[S.mode]});rows.sort((a,b)=>b.chain-a.chain);lsw('wa-combo-rank-v1',rows.slice(0,10));}waComboDraw();var target=Math.round(waChainBonus(n)*waLearnMultiplier()),delta=Math.max(0,target-(S.comboPaid||0));S.comboPaid=(S.comboPaid||0)+delta;S.score+=delta;updateInfo();if(delta)waShowPoints(delta,'連鎖ボーナス','combo');var el=$('#score');if(el?.animate)el.animate([{transform:'scale(1.15)',color:'#d99000'},{transform:'scale(1)'}],{duration:350});var f=880*Math.pow(2,Math.min(n-1,12)/12);tone(f,0,.22,'sine',.055);tone(f*2.01,.015,.14,'sine',.018);return delta;}
+function waComboStep(n){var old=waComboBest();S.comboNow=n;S.comboBest=Math.max(S.comboBest||0,n);if(n>old)S.comboRecord=true;var rows=waComboRows(),id=S.comboRun||(S.comboRun=Date.now()+'-'+Math.random());var row=rows.find(r=>r.id===id);if(!row||n>row.chain){rows=rows.filter(r=>r.id!==id);rows.push({id:id,chain:n,name:lsj('wordarrow-name','ななし')||'ななし',course:MODE_NAME[S.mode]});rows.sort((a,b)=>b.chain-a.chain);lsw('wa-combo-rank-v1',rows.slice(0,10));window.WAComboOnline?.queue(n,MODE_NAME[S.mode]);}waComboDraw();var target=Math.round(waChainBonus(n)*waLearnMultiplier()),delta=Math.max(0,target-(S.comboPaid||0));S.comboPaid=(S.comboPaid||0)+delta;S.score+=delta;updateInfo();if(delta)waShowPoints(delta,'連鎖ボーナス','combo');var el=$('#score');if(el?.animate)el.animate([{transform:'scale(1.15)',color:'#d99000'},{transform:'scale(1)'}],{duration:350});var f=880*Math.pow(2,Math.min(n-1,12)/12);tone(f,0,.055,'triangle',.09);return delta;}
 function waComboReset(){S.comboNow=0;S.comboPaid=0;S.comboRecord=false;waComboDraw();}
 function showChainCount(chain,delta){
   if(chain===5||chain===10)window.WACompanion?.react(chain===5?'five':'ten',chain===5?3:4);
@@ -3879,7 +3879,7 @@ function showFinal(cleared){
   if(sv) sv.onclick=function(){
     if(saved) return; saved=true;
     var nm=($('#nm').value||'').trim().slice(0,10)||'ななし';
-    lsw('wordarrow-name',nm);
+    lsw('wordarrow-name',nm);window.WAComboOnline?.queue(S.comboBest||0,MODE_NAME[S.mode]);
     var d=new Date(),entry={name:nm,score:S.score,stages:cleared,date:d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
     RK[m].push(entry);
     RK[m].sort(function(a,b){return b.score-a.score});
@@ -4192,6 +4192,21 @@ window.addEventListener('focus',()=>{if(document.getElementById('wa-online')&&!d
  window.addEventListener('resize',schedule);window.addEventListener('orientationchange',schedule);
  var ob=new MutationObserver(schedule);ob.observe(document.getElementById('app'),{childList:true,subtree:true});
  schedule();
+})();
+</script>
+<script>
+(function(){
+let client, timer, busy=false;
+const key='wa-combo-online-pending-v1', idkey='wa-combo-online-device-v1';
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let id=read(idkey,null);if(!id){id=crypto.randomUUID();write(idkey,id)}
+function db(){const c=window.WORD_ARROW_SUPABASE;if(!c?.url||!c?.publishableKey||!window.supabase)throw Error('接続設定なし');return client||(client=window.supabase.createClient(c.url,c.publishableKey,{auth:{persistSession:false,autoRefreshToken:false}}))}
+function name(){return String(read('wordarrow-name','ななし')||'ななし').slice(0,10)}
+async function flush(){if(busy)return;busy=true;try{const pending=read(key,{});for(const [course,chain] of Object.entries(pending)){const {error}=await db().rpc('wa_combo_submit',{p_device:id,p_nickname:name(),p_course:course,p_chain:chain});if(error)throw error;const latest=read(key,{});if(latest[course]===chain){delete latest[course];write(key,latest)}}}catch(e){console.warn('Combo sync:',e)}finally{busy=false}}
+async function refresh(){await flush();const nodes=document.querySelectorAll('.wa-online-combo-list');if(!nodes.length)return;try{const {data,error}=await db().rpc('wa_combo_top');if(error)throw error;for(const node of nodes){node.replaceChildren();if(!data?.length){node.textContent='まだ記録がありません';continue}const ol=document.createElement('ol');for(const r of data){const li=document.createElement('li');li.textContent=r.nickname+'　'+Number(r.chain).toLocaleString('ja-JP')+' CHAIN　'+r.course;ol.append(li)}node.append(ol)}}catch(e){for(const node of nodes)node.textContent='オンラインランキング未接続（端末内記録は保存済み）'}}
+window.WAComboOnline={refresh,queue(n,course){if(!n||!course)return;const p=read(key,{});p[course]=Math.max(p[course]||0,n);write(key,p);clearTimeout(timer);timer=setTimeout(flush,800)}};
+new MutationObserver(()=>{const nodes=[...document.querySelectorAll('.wa-online-combo-list:not([data-loaded])')];if(nodes.length){nodes.forEach(n=>n.dataset.loaded='1');refresh()}}).observe(document.body,{childList:true,subtree:true});window.addEventListener('online',refresh);refresh();
 })();
 </script>
 </body></html>
