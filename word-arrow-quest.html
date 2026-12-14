@@ -53,6 +53,7 @@ h1 em { color: var(--gold); font-style: normal; }
 .hud h2 { margin: 1px 0 0; font-size: 16px; }
 .label { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .09em; }
 .hearts { color: #ff9f95; letter-spacing: .08em; white-space: nowrap; font-size: 17px; }
+.coin-count { color: var(--gold); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .energy { min-width: 112px; }
 .energy-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
 .energy-value { color: var(--gold); font-weight: 800; }
@@ -122,7 +123,7 @@ dialog::backdrop { background: #051511bd; }
   .toolbar { margin: 0; gap: 5px; }
   .hud { padding: 8px; gap: 5px; }
   .hud h2 { font-size: 13px; }
-  .hearts { font-size: 14px; letter-spacing: 0; }
+  .hearts, .coin-count { font-size: 14px; letter-spacing: 0; }
   .energy { min-width: 79px; }
   .energy-line { font-size: 10px; }
   .controls { padding: 7px 6px; }
@@ -177,6 +178,7 @@ dialog::backdrop { background: #051511bd; }
     <header class="hud">
       <div><span class="label" id="stage-number">ステージ 1 / 3</span><h2 id="stage-name">はじまりの草原</h2></div>
       <div><span class="label">ライフ</span><span class="hearts" id="hearts" aria-label="ライフ 5 / 5">♥♥♥♥♥</span></div>
+      <div><span class="label">コイン</span><span class="coin-count" id="coin-count">0</span></div>
       <div class="energy">
         <div class="energy-line"><label for="energy">必殺技ゲージ</label><span class="energy-value" id="energy-value">100%</span></div>
         <progress id="energy" value="100" max="100"></progress>
@@ -399,20 +401,28 @@ const colors = { gold: "#ffd47a", mint: "#a6e8b8", purple: "#db9aff" };
 const stages = [
   {
     name: "はじまりの草原", creature: "ライボルトン", background: "01", monster: "01", length: 1560,
-    platforms: [[310, 248, 126], [755, 225, 132], [1090, 255, 134]],
+    platforms: [[310, 248, 126], [755, 225, 132], [873, 161, 116], [1090, 255, 134]],
     crystals: [[370, 219], [815, 197], [1160, 226]],
+    coins: [[195, 279], [232, 279], [270, 279], [320, 226], [420, 226], [713, 249], [775, 201],
+      [857, 172], [893, 137], [974, 137], [1130, 232], [1210, 232], [1382, 279]],
+    chest: [941, 161],
     enemies: [[540, 3, 58], [1040, 3, 78]], land: ["#9cd16a", "#578843", "#355439"]
   },
   {
     name: "ことばの森", creature: "フレアキトン", background: "02", monster: "03", length: 1850,
-    platforms: [[280, 250, 136], [555, 215, 120], [930, 245, 152], [1350, 216, 170]],
+    platforms: [[280, 250, 136], [555, 215, 120], [930, 245, 152], [1048, 175, 119], [1170, 117, 120],
+      [1350, 216, 170]],
     crystals: [[345, 222], [616, 187], [1004, 215], [1450, 190]],
+    coins: [[235, 279], [300, 226], [389, 226], [526, 253], [568, 191], [654, 191], [782, 279],
+      [956, 221], [1057, 151], [1129, 151], [1188, 93], [1274, 93], [1379, 193], [1502, 191], [1680, 279]],
+    chest: [1232, 117],
     enemies: [[485, 4, 80], [900, 4, 82], [1450, 5, 110]], land: ["#70a458", "#415f3e", "#2b4534"]
   },
   {
     name: "魔王の城", creature: "深淵の魔導王", background: "07", monster: "09", length: 1090,
     platforms: [[298, 246, 126], [557, 229, 130]],
     crystals: [[362, 218], [620, 201]],
+    coins: [[188, 279], [231, 279], [321, 222], [400, 222], [583, 204], [664, 204]],
     enemies: [[832, 18, 24]], land: ["#bc9ed4", "#61547e", "#3c314f"],
     boss: true
   }
@@ -446,6 +456,7 @@ let questions = [];
 let question;
 let correct = 0;
 let attempts = 0;
+let loot, coinCount, chestCount;
 let muted = true;
 let audio;
 let gateHint = false;
@@ -456,6 +467,15 @@ let lastGoal = "";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const stage = () => stages[stageIndex];
+
+function resetLoot() {
+  coinCount = 0;
+  chestCount = 0;
+  loot = stages.map(({ coins, chest }) => ({
+    coins: coins.map(([x, y]) => ({ x, y, collected: false })),
+    chest: chest && { x: chest[0], y: chest[1], opened: false }
+  }));
+}
 
 function shuffle(items) {
   const deck = items.slice();
@@ -474,13 +494,14 @@ function sayGoal(message) {
 
 function drawHud() {
   const charge = Math.floor(energy);
-  const stamp = stageIndex + ":" + player.hp + ":" + charge + ":" + phase;
+  const stamp = stageIndex + ":" + player.hp + ":" + charge + ":" + coinCount + ":" + phase;
   if (stamp === lastHud) return;
   lastHud = stamp;
   $("stage-number").textContent = "ステージ " + (stageIndex + 1) + " / " + stages.length;
   $("stage-name").textContent = stage().name;
   $("hearts").textContent = "♥".repeat(player.hp) + "♡".repeat(maxLife - player.hp);
   $("hearts").setAttribute("aria-label", "ライフ " + player.hp + " / " + maxLife);
+  $("coin-count").textContent = coinCount;
   $("energy").value = charge;
   $("energy-value").textContent = charge === 100 ? "準備OK" : charge + "%";
   $("pause").disabled = phase !== "play";
@@ -523,8 +544,8 @@ function resetStage(index) {
   clearInput();
   drawHud();
   sayGoal(level.boss ? "魔導王のバリアは、問題に正解してスターアローで破ろう。"
-    : index === 0 ? "右へ進もう。弓矢でモンスターをねらい、宝石で必殺技ゲージをためよう。"
-      : "足場の上にも宝石があるよ。すべてのモンスターを倒したら、右の門へ。");
+    : index === 0 ? "ジャンプで敵をふむか、弓矢でたおそう。コイン10枚でライフが1つ回復！"
+      : "コインをたどって高い足場へ。すべてのモンスターを倒したら、右の門へ。");
 }
 
 function play() {
@@ -552,6 +573,7 @@ function startAdventure() {
   questions = shuffle(questionBank[course]);
   correct = 0;
   attempts = 0;
+  resetLoot();
   resetStage(0);
   play();
 }
@@ -784,7 +806,8 @@ function damage(enemy, amount, magic) {
       hazards = [];
       tone([392, 523, 659, 784, 1047]);
       sayGoal("魔導王をたおした！ ことばの力で城を守ったよ。");
-      showOverlay("clear", "クエストクリア！", "必殺技チャレンジ " + attempts + "問中 " + correct + "問正解！", "もう一度あそぶ");
+      const result = "コイン " + coinCount + "枚・宝箱 " + chestCount + "個。必殺技チャレンジ " + attempts + "問中 " + correct + "問正解！";
+      showOverlay("clear", "クエストクリア！", result, "もう一度あそぶ");
     } else if (enemies.every((foe) => foe.hp === 0)) {
       gateHint = false;
       sayGoal("モンスターをたおした！ 右の門から次のステージへ。");
@@ -807,6 +830,32 @@ function hurt(origin) {
   tone([185, 127]);
   if (player.hp === 0) {
     showOverlay("lost", "もう一度チャレンジ", stage().name + "の入口から再挑戦できるよ。", "このステージをやり直す");
+  }
+}
+
+function collectLoot() {
+  const { coins, chest } = loot[stageIndex];
+  for (const coin of coins) {
+    if (coin.collected || Math.abs(coin.x - player.x) >= 19 || Math.abs(coin.y - (player.y - 28)) >= 24) continue;
+    coin.collected = true;
+    coinCount++;
+    burst(coin.x, coin.y, colors.gold, 14);
+    if (coinCount % 10 === 0 && player.hp < maxLife) {
+      player.hp++;
+      sayGoal("コイン" + coinCount + "枚！ ライフが1つ回復したよ。");
+      tone([523, 659, 784]);
+    } else {
+      tone([784, 1047]);
+    }
+  }
+  if (chest && !chest.opened && player.grounded && Math.abs(chest.x - player.x) < 25 && Math.abs(chest.y - player.y) < 2) {
+    chest.opened = true;
+    chestCount++;
+    player.hp = Math.min(maxLife, player.hp + 1);
+    addEnergy(45);
+    burst(chest.x, chest.y - 20, colors.gold, 47);
+    sayGoal("宝箱を発見！ ライフと必殺技ゲージが回復するよ。");
+    tone([392, 523, 659, 784]);
   }
 }
 
@@ -851,9 +900,11 @@ function movePlayer(dt) {
       tone([659, 880]);
     }
   }
+  collectLoot();
+  return previousY;
 }
 
-function moveEnemies(dt) {
+function moveEnemies(dt, previousY) {
   for (const enemy of enemies) {
     if (enemy.hp === 0) continue;
     enemy.flash = Math.max(0, enemy.flash - dt);
@@ -878,7 +929,16 @@ function moveEnemies(dt) {
         enemy.direction = -enemy.direction;
       }
     }
-    if (Math.abs(enemy.x - player.x) < (stage().boss ? 60 : 31) && player.y > floor - (stage().boss ? 92 : 51)) {
+    if (Math.abs(enemy.x - player.x) >= (stage().boss ? 60 : 31)) continue;
+    const top = enemy.y - (stage().boss ? 92 : 50);
+    if (!stage().boss && previousY <= top && player.y >= top && player.y > previousY) {
+      player.y = top;
+      player.vy = -355;
+      player.grounded = false;
+      player.recoil = 0;
+      damage(enemy, enemy.hp, false);
+      tone([392, 587]);
+    } else if (player.y > top) {
       hurt(enemy.x);
     }
   }
@@ -908,9 +968,9 @@ function moveProjectiles(dt) {
 function update(dt) {
   elapsed += dt;
   if (energy < 100) addEnergy(dt * 6);
-  movePlayer(dt);
+  const previousY = movePlayer(dt);
   queued.clear();
-  moveEnemies(dt);
+  moveEnemies(dt, previousY);
   if (phase !== "play") return;
   moveProjectiles(dt);
   if (phase !== "play") return;
@@ -1120,6 +1180,38 @@ function paintEnemy(enemy, level, x, time) {
   }
 }
 
+function paintLoot(time) {
+  const { coins, chest } = loot[stageIndex];
+  for (const coin of coins) {
+    if (coin.collected || coin.x < camera - 12 || coin.x > camera + width + 12) continue;
+    const shimmer = reduceMotion ? 0 : Math.sin(time * 4 + coin.x / 30);
+    const radius = 7 + shimmer * 2;
+    ellipse(coin.x, coin.y, radius + 2, 12, "#673a30");
+    ellipse(coin.x, coin.y - 1, radius, 10, "#ffda76");
+    ellipse(coin.x, coin.y - 1, radius * .68, 7, "#d78433");
+    diamond(coin.x, coin.y - 1, 4, "#fff6c8", "#f7bd52");
+  }
+  if (!chest) return;
+  const { x, y, opened } = chest;
+  ellipse(x, y + 1, 24, 5, "#1e352e74");
+  ctx.fillStyle = "#392a2a";
+  ctx.fillRect(x - 21, y - 23, 42, 23);
+  ctx.fillStyle = "#8c5042";
+  ctx.fillRect(x - 18, y - 16, 36, 13);
+  if (opened) {
+    polygon([[x - 21, y - 21], [x - 16, y - 39], [x + 14, y - 39], [x + 21, y - 21]], "#91583e");
+    line(x - 18, y - 21, x + 19, y - 21, "#ddad5d", 3);
+  } else {
+    polygon([[x - 21, y - 18], [x - 18, y - 28], [x + 18, y - 28], [x + 21, y - 18]], "#a45e40");
+    line(x - 18, y - 18, x + 18, y - 18, "#ddad5d", 3);
+    diamond(x, y - 16, 6, "#fff0b3", "#d9a352");
+    const sparkle = reduceMotion ? 6 : 5 + Math.sin(time * 4) * 3;
+    diamond(x, y - 40, sparkle, "#fff9ce", "#f8c66a");
+  }
+  line(x - 14, y - 15, x - 14, y - 3, "#ddad5d", 2);
+  line(x + 14, y - 15, x + 14, y - 3, "#ddad5d", 2);
+}
+
 function render(time) {
   const level = stage();
   backdrop(level, time);
@@ -1127,11 +1219,12 @@ function render(time) {
   ctx.translate(-camera, 0);
   paintGround(level);
   paintGate(level);
+  paintLoot(time);
   for (const gem of crystals) {
     if (gem.collected) continue;
     const y = gem.y + (reduceMotion ? 0 : Math.sin(time * 3 + gem.x) * 4);
-    ellipse(gem.x, y, 14, 16, "#fff2a842");
-    diamond(gem.x, y, 11, "#fff6bf", "#ffb853");
+    ellipse(gem.x, y, 14, 16, "#a6e8b844");
+    diamond(gem.x, y, 11, "#e1ffe8", "#63c499");
   }
   if (phase === "title") {
     paintEnemy(enemies[0], level, width * .85, time);
@@ -1187,6 +1280,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 
+resetLoot();
 resetStage(0);
 sayGoal("右へ進み、モンスターを倒してゴールを目指そう。");
 resize();
