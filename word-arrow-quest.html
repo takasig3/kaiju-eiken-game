@@ -84,13 +84,17 @@ select { width: 100%; min-height: 44px; padding: 5px 8px; border: 1px solid var(
 .goal { min-height: 36px; margin: 0; padding: 8px 16px; background: #193027; color: #e7ead2; font-size: 12px; line-height: 1.45; }
 .goal::before { content: "◆"; color: var(--gold); margin-right: 8px; font-size: 10px; }
 .controls { display: flex; justify-content: space-between; gap: 7px; padding: 10px 13px 12px; background: #14251f; }
+.control-group { display: flex; gap: 6px; }
 .controls button {
   display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 47px;
-  min-width: min(28%, 150px); padding: 0 12px; font-size: 13px; font-weight: 750; touch-action: none;
+  min-width: 44px; padding: 0 12px; font-size: 13px; font-weight: 750; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .controls button:disabled { opacity: .65; cursor: default; }
 .controls button.held { background: #3a5a45; border-color: var(--mint); }
+#jump { color: #2c2314; background: var(--gold); border-color: var(--gold); }
+#jump.held { background: #a6e8b8; border-color: #a6e8b8; }
+#jump kbd { color: #49371a; border-color: #896a3a; }
 .glyph { font-size: 17px; }
 kbd { font: 700 11px system-ui; border: 1px solid #567265; border-radius: 4px; padding: 1px 5px; color: var(--muted); }
 .route { display: flex; gap: 8px; list-style: none; margin: 14px 0 0; padding: 0; }
@@ -148,7 +152,7 @@ dialog::backdrop { background: #051511bd; }
   .course { margin-bottom: 6px; }
   .route { display: none; }
   .goal {
-    position: absolute; z-index: 2; bottom: 6px; left: min(29%, 167px); right: min(29%, 167px);
+    position: absolute; z-index: 2; bottom: 6px; left: 112px; right: 184px;
     min-height: 0; padding: 0; background: transparent; pointer-events: none;
     font-size: 11px; line-height: 1.25; text-align: center;
   }
@@ -185,7 +189,7 @@ dialog::backdrop { background: #051511bd; }
         <div class="card">
           <span class="crest" aria-hidden="true">✦</span>
           <h2 id="overlay-title" tabindex="-1">ことばの力で冒険へ</h2>
-          <p id="overlay-text">自動で走るよ。ダッシュとジャンプで穴や敵をよけよう！</p>
+          <p id="overlay-text">左右に走って、穴や敵をジャンプで飛び越えよう！</p>
           <label class="course" id="course-label">学習コース
             <select id="course">
               <option value="e5">英検5級</option><option value="e">英検4級</option>
@@ -197,10 +201,16 @@ dialog::backdrop { background: #051511bd; }
         </div>
       </div>
     </div>
-    <p class="goal" id="goal" aria-live="polite">ダッシュは長押し。穴や敵はジャンプで飛び越えよう。</p>
+    <p class="goal" id="goal" aria-live="polite">ジャンプは短く押すと低く、長く押すと高く跳べるよ。</p>
     <div class="controls" aria-label="ゲーム操作">
-      <button id="dash" data-control="dash" type="button"><span class="glyph" aria-hidden="true">»</span>ダッシュ<kbd aria-hidden="true">Shift</kbd></button>
-      <button id="jump" data-control="jump" type="button"><span class="glyph" aria-hidden="true">↑</span>ジャンプ<kbd aria-hidden="true">Space</kbd></button>
+      <div class="control-group">
+        <button id="left" data-control="left" type="button" aria-label="左へ移動" aria-keyshortcuts="ArrowLeft A"><span class="glyph" aria-hidden="true">◀</span><kbd aria-hidden="true">←</kbd></button>
+        <button id="right" data-control="right" type="button" aria-label="右へ移動" aria-keyshortcuts="ArrowRight D"><span class="glyph" aria-hidden="true">▶</span><kbd aria-hidden="true">→</kbd></button>
+      </div>
+      <div class="control-group">
+        <button id="dash" data-control="dash" type="button" aria-keyshortcuts="Shift X"><span class="glyph" aria-hidden="true">»</span>ダッシュ<kbd aria-hidden="true">Shift</kbd></button>
+        <button id="jump" data-control="jump" type="button" aria-keyshortcuts="Space ArrowUp W"><span class="glyph" aria-hidden="true">↑</span>ジャンプ<kbd aria-hidden="true">Space</kbd></button>
+      </div>
     </div>
   </section>
   <ol class="route" aria-label="冒険の道のり">
@@ -385,14 +395,15 @@ const route = [...document.querySelectorAll(".route li")];
 const worldHeight = 360;
 const floor = 306;
 const startX = 106;
-const runSpeed = 160;
-const dashSpeed = 290;
+const runSpeed = 176;
+const dashSpeed = 310;
 const colors = { gold: "#ffd47a", mint: "#a6e8b8", purple: "#db9aff" };
 const stages = [
   {
     name: "はじまりの草原", background: "01", monster: "01", length: 1560,
     gaps: [[421, 497], [1080, 1162]],
     platforms: [[768, 245, 88], [859, 187, 92]],
+    springs: [748],
     coins: [[195, 279], [232, 279], [270, 279], [437, 225], [477, 225], [578, 279],
       [659, 220], [814, 221], [919, 163], [1097, 225], [1142, 225], [1305, 279]],
     chest: [916, 187],
@@ -402,6 +413,7 @@ const stages = [
     name: "ことばの森", background: "02", monster: "03", length: 1770,
     gaps: [[356, 442], [804, 960], [1381, 1469]],
     platforms: [[556, 249, 130], [1100, 244, 90], [1190, 186, 106]],
+    springs: [1177],
     coins: [[203, 279], [378, 225], [420, 225], [553, 279], [642, 223], [830, 216],
       [881, 209], [934, 216], [1050, 279], [1150, 220], [1240, 163], [1403, 225], [1450, 225]],
     chest: [1250, 186],
@@ -429,11 +441,13 @@ for (const stage of stages) {
 }
 
 const keyMap = new Map([
+  ["ArrowLeft", "left"], ["KeyA", "left"], ["ArrowRight", "right"], ["KeyD", "right"],
   ["ShiftLeft", "dash"], ["ShiftRight", "dash"], ["KeyX", "dash"],
   ["ArrowUp", "jump"], ["KeyW", "jump"], ["Space", "jump"]
 ]);
 const keys = new Set();
 const pointers = new Map();
+const controlPulses = new Map();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let width = 930;
 let phase = "title";
@@ -501,21 +515,24 @@ function drawHud() {
 function clearInput() {
   keys.clear();
   pointers.clear();
+  controlPulses.clear();
   jumpBuffer = 0;
   for (const button of controls) button.classList.remove("held");
 }
 
 function resetStage(index) {
   stageIndex = index;
-  player = { x: startX, y: floor, vy: 0, grounded: true, grace: 0, dashing: false, dashTap: 0 };
+  player = { x: startX, y: floor, vx: 0, vy: 0, facing: 1, grounded: true, grace: 0, dashing: false, cutJump: false };
   shields = stage().boss ? 2 : 0;
   bursts = [];
   camera = 0;
   elapsed = 0;
   clearInput();
   drawHud();
-  sayGoal(index === 0 ? "自動で走るよ。敵や穴はジャンプでよけよう。"
-    : "広い穴はダッシュを押しながらジャンプ！");
+  sayGoal(index === 0 ? "左右へ動けるよ。ジャンプを長く押すと、もっと高く跳べる。"
+    : matchMedia("(pointer: coarse)").matches
+      ? "広い穴は、横へ進みながらダッシュをタップして長くジャンプ！"
+      : "広い穴は、移動とダッシュを押しながら長くジャンプ！");
 }
 
 function play() {
@@ -685,7 +702,7 @@ document.addEventListener("keydown", (event) => {
   if (!control) return;
   event.preventDefault();
   keys.add(event.code);
-  if (control === "jump" && !event.repeat) jumpBuffer = .13;
+  if (control === "jump" && !event.repeat) jumpBuffer = .14;
 });
 document.addEventListener("keyup", (event) => keys.delete(event.code));
 window.addEventListener("blur", () => {
@@ -705,26 +722,33 @@ for (const button of controls) {
     if (phase !== "play" || event.button !== 0) return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, control);
-    if (control === "jump") jumpBuffer = .13;
+    pointers.set(event.pointerId, { control, started: event.timeStamp });
+    if (control === "jump") jumpBuffer = .14;
     button.classList.add("held");
   });
   function release(event) {
+    const input = pointers.get(event.pointerId);
     pointers.delete(event.pointerId);
-    if (![...pointers.values()].includes(control)) button.classList.remove("held");
+    if (input && phase === "play" && control === "dash" && event.type === "pointerup"
+        && event.pointerType === "touch" && event.timeStamp - input.started < 190) {
+      // A quick tap leaves time for the same thumb to switch from dash to jump.
+      controlPulses.set("dash", .65);
+    }
+    if (![...pointers.values()].some(input => input.control === control)) button.classList.remove("held");
   }
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
   button.addEventListener("click", (event) => {
     if (phase !== "play" || event.detail !== 0) return;
-    if (control === "jump") jumpBuffer = .13;
-    else player.dashTap = .28;
+    if (control === "jump") jumpBuffer = .14;
+    else controlPulses.set(control, .18);
   });
 }
 
 function held(control) {
-  return [...keys].some((code) => keyMap.get(code) === control) || [...pointers.values()].includes(control);
+  return controlPulses.has(control) || [...keys].some((code) => keyMap.get(code) === control)
+    || [...pointers.values()].some(input => input.control === control);
 }
 
 function burst(x, y, color, radius, fromX = x, fromY = y) {
@@ -761,20 +785,33 @@ function overGap(x) {
 }
 
 function movePlayer(dt) {
-  player.grace = player.grounded ? .06 : Math.max(0, player.grace - dt);
+  const direction = Number(held("right")) - Number(held("left"));
+  if (direction) player.facing = direction;
+  player.dashing = Boolean(direction && held("dash"));
+  const targetSpeed = direction * (player.dashing ? dashSpeed : runSpeed);
+  const acceleration = player.grounded ? (direction ? 2600 : 3600) : (direction ? 2050 : 2900);
+  player.vx += clamp(targetSpeed - player.vx, -acceleration * dt, acceleration * dt);
+  controlPulses.forEach((remaining, control) => {
+    if (remaining <= dt) controlPulses.delete(control);
+    else controlPulses.set(control, remaining - dt);
+  });
+  player.grace = player.grounded ? .10 : Math.max(0, player.grace - dt);
   if (jumpBuffer > 0 && player.grace > 0) {
-    player.vy = -460;
+    player.vy = -485;
+    player.cutJump = true;
     player.grounded = false;
     player.grace = 0;
     jumpBuffer = 0;
     tone([330, 470]);
   }
   jumpBuffer = Math.max(0, jumpBuffer - dt);
-  player.dashTap = Math.max(0, player.dashTap - dt);
-  player.dashing = held("dash") || player.dashTap > 0;
+  if (player.cutJump && !held("jump")) {
+    player.vy = Math.max(player.vy, -245);
+    player.cutJump = false;
+  }
   const previousY = player.y;
-  player.x = Math.min(finish(), player.x + (player.dashing ? dashSpeed : runSpeed) * dt);
-  player.vy += 1130 * dt;
+  player.x = clamp(player.x + player.vx * dt, 26, finish());
+  player.vy += (player.vy < 0 ? 1100 : 1450) * dt;
   player.y += player.vy * dt;
   player.grounded = false;
   if (player.vy < 0) return;
@@ -786,13 +823,22 @@ function movePlayer(dt) {
     player.y = landing;
     player.vy = 0;
     player.grounded = true;
+    player.cutJump = false;
+    const spring = landing === floor && stage().springs?.find(x => Math.abs(x - player.x) < 17);
+    if (spring) {
+      player.vy = -580;
+      player.grounded = false;
+      player.grace = 0;
+      burst(spring, floor - 7, colors.mint, 35);
+      tone([440, 659, 990]);
+    }
   }
 }
 
 function update(dt) {
   elapsed += dt;
   movePlayer(dt);
-  const target = clamp(player.x - width * .27, 0, Math.max(0, stage().length - width));
+  const target = clamp(player.x - width * .43 - player.vx * .32, 0, Math.max(0, stage().length - width));
   camera += (target - camera) * Math.min(1, dt * 9);
   if (player.y > floor + 51) {
     lose("穴に落ちた！");
@@ -922,6 +968,13 @@ function paintGround(level) {
       line(x + dx, y + 4, x + dx - 6, y + 12, upper, 3);
     }
   }
+  for (const x of level.springs ?? []) {
+    ellipse(x, floor + 1, 25, 5, "#192a26a0");
+    polygon([[x - 21, floor], [x - 15, floor - 10], [x + 15, floor - 10], [x + 21, floor]], "#24524b");
+    ellipse(x, floor - 11, 20, 7, "#7bd6ae");
+    ellipse(x, floor - 12, 15, 4, "#c4f3b9");
+    polygon([[x - 5, floor - 10], [x, floor - 16], [x + 5, floor - 10]], "#356554");
+  }
 }
 
 function paintGate(level) {
@@ -944,19 +997,20 @@ function paintGate(level) {
 }
 
 function paintHero(x, y, time) {
-  const moving = phase === "play";
+  const moving = phase === "play" && Math.abs(player.vx) > 15;
   const stride = moving && player.grounded ? Math.sin(time * (player.dashing ? 29 : 20)) * 7 : 0;
   if (!overGap(x)) {
     const lift = clamp((floor - y) / 98, 0, 1);
     ellipse(x, floor + 3, 20 - 8 * lift, 5 - 2 * lift, "#15252366");
   }
-  if (moving && player.dashing && !reduceMotion) {
-    line(x - 51, y - 36, x - 30, y - 36, "#fff2abbe", 3);
-    line(x - 60, y - 24, x - 35, y - 24, "#fff2ab85", 2);
-  }
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(player.facing, 1);
   ctx.lineCap = "round";
+  if (moving && player.dashing && !reduceMotion) {
+    line(-54, -36, -30, -36, "#fff2abbe", 3);
+    line(-62, -24, -35, -24, "#fff2ab85", 2);
+  }
   const cape = moving ? -30 + Math.sin(time * 15) * 4 : -23;
   polygon([[-7, -52], [-19, -43], [cape, -11], [-4, -18], [9, -35]], "#152b2e");
   polygon([[-8, -48], [-17, -43], [cape + 3, -15], [-4, -22], [6, -35]], "#397b78");
