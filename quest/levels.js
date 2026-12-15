@@ -1,11 +1,12 @@
 export const FLOOR = 300;
 export const HEIGHT = 360;
+export const startingCharacter = 1;
 
 export const characters = [
-  { name: "リノ", tint: "#f6b75f" },
-  { name: "ライボルトン", asset: "monster-01.webp", tint: "#ffcb61" },
-  { name: "フレアキトン", asset: "monster-03.webp", tint: "#ff976d" },
-  { name: "深淵の魔導王", asset: "monster-09.webp", tint: "#c098ff" }
+  { name: "リノ", tint: "#f6b75f", unlockAt: 0 },
+  { name: "ライボルトン", asset: "monster-01.webp", tint: "#ffcb61", unlockAt: 0, quadruped: true },
+  { name: "フレアキトン", asset: "monster-03.webp", tint: "#ff976d", unlockAt: 2 },
+  { name: "深淵の魔導王", asset: "monster-09.webp", tint: "#c098ff", unlockAt: 3 }
 ];
 
 export const styles = [

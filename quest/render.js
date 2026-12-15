@@ -1,5 +1,6 @@
 import { FLOOR, HEIGHT, characters, levels, styles } from "./levels.js";
 import { deckPosition } from "./game.js";
+import { raiboltonFrame, raiboltonSheet } from "./raibolton.js";
 
 const TAU = Math.PI * 2;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,6 +16,7 @@ function asset(name) {
 }
 for (const level of levels) asset(level.scenery);
 for (const character of characters) if (character.asset) asset(character.asset);
+const raibolton = asset(raiboltonSheet);
 
 export class Renderer {
   constructor(canvas) {
@@ -190,7 +192,13 @@ export class Renderer {
     c.save();
     c.translate(x, y);
     c.scale(facing * (1 - stretch + squash), 1 + stretch - squash);
-    if (character.asset && asset(character.asset).naturalWidth) {
+    if (character.quadruped && raibolton.naturalWidth) {
+      const [sx, sy, w, h, anchorX, anchorY] = raiboltonFrame(pose);
+      const scale = .46;
+      c.drawImage(raibolton, sx, sy, w, h, (sx - anchorX) * scale, (sy - anchorY) * scale, w * scale, h * scale);
+      if (color !== styles[0].color && color !== "#ddfcff") this.star(17, -26, 4, color);
+    } else if (character.asset && asset(character.asset).naturalWidth) {
+      if (character.quadruped) c.scale(-1, 1);
       c.drawImage(asset(character.asset), -37, -68, 72, 72);
       this.line(-11, -27, 9, -27, color, 5);
       this.star(3, -26, 7, color);
@@ -312,7 +320,7 @@ export class Renderer {
     if (game.mode !== "menu" && !reduced && p.boost > 0) this.star(p.x - 21 * p.facing, p.y - 29, 10, "#d9fce8");
   }
 
-  draw(game, frame) {
+  draw(game, frame, menuCharacter) {
     const c = this.ctx;
     const { camera, player: p } = game;
     game.view = this.width;
@@ -329,8 +337,9 @@ export class Renderer {
       c.globalAlpha = 1;
     }
     const style = styles[game.settings.style];
-    const displayX = game.mode === "menu" ? Math.min(this.width * .18, p.x + 45) : p.x;
-    if (game.onGround(displayX)) this.oval(displayX, FLOOR + 3, 18, 4, "#314b5962");
+    const inMenu = game.mode === "menu";
+    const displayX = inMenu ? camera + this.width * .15 : p.x;
+    if (inMenu || game.onGround(displayX)) this.oval(displayX, FLOOR + 3, 18, 4, "#314b5962");
     if (!reduced) {
       for (const echo of game.trail) {
         c.globalAlpha = echo.life * 2.3;
@@ -339,12 +348,17 @@ export class Renderer {
       }
       c.globalAlpha = 1;
     }
-    const moving = game.mode === "play" && p.grounded && Math.abs(p.vx) > 12;
-    this.mascot(displayX, p.y, characters[game.settings.character], style.color, p.facing, {
+    const grounded = p.grounded && !p.flight;
+    const moving = game.mode === "play" && grounded && Math.abs(p.vx) > 12;
+    const pose = {
       launch: reduced ? 0 : p.launch, land: reduced ? 0 : p.land,
       step: moving && !reduced ? Math.sin(game.clock * 21) * 5 : 0,
+      running: moving && !reduced, gait: p.gait, grounded, vy: p.vy,
       blink: !reduced && frame % 2900 < 115
-    });
+    };
+    const blink = { blink: pose.blink };
+    this.mascot(displayX, inMenu ? FLOOR : p.y, characters[inMenu ? menuCharacter : game.settings.character],
+      style.color, inMenu ? 1 : p.facing, inMenu ? blink : pose);
     if (!reduced) for (const sparkle of game.particles) {
       c.globalAlpha = Math.min(1, sparkle.life * 4);
       this.star(sparkle.x, sparkle.y, sparkle.size, sparkle.color);

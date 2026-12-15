@@ -1,5 +1,5 @@
 import { Game } from "./game.js";
-import { characters, courses, difficulty, levels, styles } from "./levels.js";
+import { characters, courses, difficulty, levels, startingCharacter, styles } from "./levels.js";
 import { loadProgress, formatTime, recordKey } from "./progress.js";
 import { Renderer } from "./render.js";
 import { Sound } from "./sound.js";
@@ -26,6 +26,7 @@ let hudStamp = "";
 let shownMode = "";
 let displayedGate = null;
 let displayedMessage = null;
+let menuCharacter = startingCharacter;
 
 function fill(id, items, selected) {
   const select = byId(id);
@@ -43,7 +44,11 @@ function settings() {
 
 function menuOptions(selected = game.settings) {
   fill("level", levels.map((level, i) => [i, level.name + (i > progress.cleared ? " 🔒" : ""), i > progress.cleared]), selected.level);
-  fill("character", characters.map((character, i) => [i, character.name + (i > progress.cleared ? " 🔒" : ""), i > progress.cleared]), selected.character);
+  fill("character", characters.map((character, i) => {
+    const locked = character.unlockAt > progress.cleared;
+    return [i, character.name + (locked ? " 🔒" : ""), locked];
+  }), selected.character);
+  menuCharacter = selected.character;
   fill("speed", Object.entries(difficulty).map(([id, mode]) => [id, mode.label]), selected.speed);
   fill("course", Object.entries(courses), selected.course);
   fill("style", styles.map((style, i) => [i, style.name + (progress.learning < style.unlock ? " 🔒" : ""), progress.learning < style.unlock]), selected.style);
@@ -80,12 +85,12 @@ function clearInput() {
 }
 
 function showResult() {
-  const { stars, best, scores } = game.lastResult;
+  const { stars, best, scores, unlocked } = game.lastResult;
   byId("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   byId("stars").setAttribute("aria-label", "星 " + stars + " / 3");
   byId("result-text").textContent =
     (best ? "自己ベスト！ " : "") + formatTime(game.time) + "　" + game.points.toLocaleString("ja-JP") + "点　コイン " + game.coins + "　学習 " +
-    game.learning.correct + "/" + game.learning.seen + "　" + characters[game.level.boss].name + "が使用可能";
+    game.learning.correct + "/" + game.learning.seen + (unlocked ? "　" + characters[game.level.boss].name + "が使用可能" : "");
   byId("rank").textContent = "この端末のタイム順位　" + scores.slice(0, 3).map((time, i) => (i + 1) + "位 " + formatTime(time)).join(" · ");
   byId("next").hidden = game.settings.level >= levels.length - 1;
 }
@@ -140,6 +145,7 @@ byId("again").onclick = () => start(game.settings);
 byId("next").onclick = () => start({ ...game.settings, level: game.settings.level + 1 });
 byId("level").onchange = updateMenuDetail;
 byId("speed").onchange = updateMenuDetail;
+byId("character").onchange = () => { menuCharacter = Number(byId("character").value); };
 byId("sound").onclick = async event => {
   const button = event.currentTarget;
   button.setAttribute("aria-pressed", String(await sound.toggle()));
@@ -233,7 +239,7 @@ function frame(ms) {
   game.tick({ left: held("left"), right: held("right"), jump: held("jump"),
     dash: held("dash") || ms < dashUntil, jumpPressed }, seconds);
   jumpPressed = false;
-  renderer.draw(game, ms);
+  renderer.draw(game, ms, menuCharacter);
   updatePresentation();
   requestAnimationFrame(frame);
 }

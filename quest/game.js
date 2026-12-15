@@ -1,4 +1,4 @@
-import { FLOOR, difficulty, levels } from "./levels.js";
+import { FLOOR, characters, difficulty, levels, startingCharacter } from "./levels.js";
 import { Learning } from "./learning.js";
 import { recordKey, saveProgress } from "./progress.js";
 
@@ -20,7 +20,7 @@ export class Game {
     this.sound = sound;
     this.view = 900;
     this.mode = "menu";
-    this.start({ level: 0, speed: "normal", course: "e5", character: 0, style: 0, ghost: true });
+    this.start({ level: 0, speed: "normal", course: "e5", character: startingCharacter, style: 0, ghost: true });
     this.mode = "menu";
   }
 
@@ -63,7 +63,7 @@ export class Game {
 
   respawn() {
     this.player = { x: this.checkpoint, y: FLOOR, vx: 0, vy: 0, facing: 1, grounded: true, support: null,
-      grace: 0, jumps: 0, buffer: 0, cut: false, land: 0, launch: 0, boost: 0, safety: .65, flight: null };
+      grace: 0, jumps: 0, buffer: 0, cut: false, land: 0, launch: 0, boost: 0, safety: .65, flight: null, gait: 0 };
     this.decks.forEach(deck => { deck.crumble = null; });
     this.boss.shots = [];
     this.boss.attack = 1.8;
@@ -383,11 +383,14 @@ export class Game {
       time: best ? this.time : before.time, ghost: best ? this.samples : before.ghost, scores,
       stars: Math.max(stars, before?.stars ?? 0)
     };
-    this.progress.cleared = Math.max(this.progress.cleared, this.settings.level + 1);
+    const previousCleared = this.progress.cleared;
+    this.progress.cleared = Math.max(previousCleared, this.settings.level + 1);
     this.progress.learning += this.learning.correct;
     this.progress.review[this.settings.course] = this.learning.pending();
     saveProgress(this.progress);
-    this.lastResult = { stars, best, scores };
+    const boss = characters[this.level.boss];
+    const unlocked = boss.unlockAt > previousCleared && boss.unlockAt <= this.progress.cleared;
+    this.lastResult = { stars, best, scores, unlocked };
     this.mode = "result";
     this.sound.play("clear");
   }
@@ -423,6 +426,7 @@ export class Game {
       }
     }
     const preceding = this.move(input, dt);
+    if (p.grounded) p.gait += Math.abs(p.x - preceding.x);
     if (p.y > FLOOR + 48) return this.fail();
     if (this.opponents(preceding, dt)) return;
     this.devices(preceding);

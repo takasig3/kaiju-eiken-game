@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { Game, deckPosition } from '../quest/game.js';
 import { Learning } from '../quest/learning.js';
 import { questionBank } from '../quest/questions.js';
+import { characters, startingCharacter } from '../quest/levels.js';
+import { raiboltonFrame } from '../quest/raibolton.js';
 
 const blank = () => ({ cleared: 0, learning: 0, records: {}, review: {} });
 const game = new Game(blank(), { play() {} });
@@ -10,6 +12,24 @@ const base = { level: 0, speed: 'normal', course: 'e5', character: 0, style: 0, 
 const params = { left: false, right: false, dash: false, jump: false, jumpPressed: false };
 function step(g, input = {}) { g.tick({ ...params, ...input }, 1/120); }
 function advance(g, count, input = {}) { for (let i=0;i<count;i++) step(g,input); }
+
+test('Raibolton is a starter with four stride frames and distinct aerial and landing poses', () => {
+  assert.equal(game.settings.character, startingCharacter);
+  assert.equal(characters[startingCharacter].unlockAt, 0);
+  const stride = [0, 17, 34, 51].map(gait => raiboltonFrame({ running: true, grounded: true, gait }));
+  const frames = new Set([
+    ...stride, raiboltonFrame({}),
+    raiboltonFrame({ grounded: false, launch: .2, vy: -400 }),
+    raiboltonFrame({ grounded: false, vy: 95 }),
+    raiboltonFrame({ grounded: true, land: .12 })
+  ]);
+  assert.equal(frames.size, 8);
+  assert.equal(raiboltonFrame({ running: true, grounded: true, gait: 68 }), stride[0]);
+  for (const [x, y, w, h, ax, ay] of frames) {
+    assert.ok(x >= 0 && y >= 0 && x + w <= 768 && y + h <= 512);
+    assert.ok(ax >= x && ax <= x + w && ay >= y && ay <= y + h);
+  }
+});
 
 test('learning, gates, physics and unlocks', () => {
   let total = 0;
