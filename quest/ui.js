@@ -192,8 +192,11 @@ document.addEventListener("keydown", event => {
   if (action === "jump" && !event.repeat) jumpPressed = true;
 });
 document.addEventListener("keyup", event => keys.delete(event.code));
-window.addEventListener("blur", pause);
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+window.addEventListener("blur", () => keys.clear());
+document.addEventListener("visibilitychange", () => {
+  lastFrame = 0;
+  if (document.hidden) clearInput();
+});
 
 function paintHeldButtons() {
   const pressed = new Set([...pointers.values()].map(pointer => pointer.action));
@@ -311,6 +314,11 @@ function updatePresentation() {
 }
 
 function frame(ms) {
+  if (document.hidden) {
+    lastFrame = 0;
+    requestAnimationFrame(frame);
+    return;
+  }
   const seconds = lastFrame ? (ms - lastFrame) / 1000 : 0;
   lastFrame = ms;
   game.tick({ left: held("left"), right: held("right"), jump: held("jump"),

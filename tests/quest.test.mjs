@@ -216,3 +216,34 @@ test('three lives, single-use heart pickups and clean game-over retries', () => 
   assert.equal(run.lives, 3);
   assert.equal(run.hearts[0].taken, false);
 });
+
+test('jump eases through the apex and keeps momentum after direction is released', () => {
+  const run = new Game(blank(), { play() {} });
+  run.start(base);
+  run.player.x = 43;
+  step(run, { jump: true, jumpPressed: true });
+  let nearApex = 0;
+  let highest = FLOOR;
+  for (let i = 0; i < 190 && !run.player.grounded; i++) {
+    step(run, { jump: true });
+    highest = Math.min(highest, run.player.y);
+    if (Math.abs(run.player.vy) < 95) nearApex++;
+  }
+  assert.ok(nearApex >= 28);
+  assert.ok(highest < FLOOR - 85);
+
+  run.start(base);
+  run.player.vx = 183;
+  step(run, { jump: true, jumpPressed: true, right: true });
+  const x = run.player.x;
+  advance(run, 15, { jump: true });
+  assert.ok(run.player.x > x + 15);
+  assert.ok(run.player.vx > 85);
+  advance(run, 27, { left: true, jump: true });
+  assert.ok(run.player.vx < 0);
+
+  run.start(base);
+  run.player.vx = 183;
+  advance(run, 15);
+  assert.equal(run.player.vx, 0);
+});

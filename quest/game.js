@@ -186,7 +186,9 @@ export class Game {
     if (direction) p.facing = direction;
     const cruise = input.dash ? DASH : MOVE;
     const speed = direction * cruise * this.tuning.speed;
-    const acceleration = p.grounded ? (direction ? 2550 : 3350) : (direction ? 1880 : 2230);
+    const acceleration = p.grounded
+      ? (direction ? 2550 : 3350)
+      : (direction ? 1510 : 510 + Math.abs(p.vx) * 1.15);
     p.vx += clamp(speed - p.vx, -dt * acceleration, dt * acceleration);
 
     if (p.support && this.available(p.support)) {
@@ -202,7 +204,10 @@ export class Game {
     const left = this.boss.active ? arena.x + 12 : 23;
     const right = this.boss.active ? arena.x + arena.w - 12 : this.level.length - 28;
     p.x = clamp(p.x + p.vx * dt, left, right);
-    p.vy = Math.min(770, p.vy + dt * (p.vy < 0 ? 1200 : 1660));
+    const apex = Math.min(1, Math.abs(p.vy) / 156);
+    const normalGravity = p.vy < 0 ? 1200 : 1660;
+    const gravity = p.grounded ? normalGravity : 525 + (normalGravity - 525) * apex * apex * (3 - 2 * apex);
+    p.vy = Math.min(770, p.vy + dt * gravity);
     p.y += p.vy * dt;
     const wasGrounded = p.grounded;
     const support = p.support;
