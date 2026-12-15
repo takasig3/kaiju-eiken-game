@@ -52,11 +52,10 @@ h1 em { color: var(--gold); font-style: normal; }
 .hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 17px; }
 .hud h2 { margin: 1px 0 0; font-size: 16px; }
 .label { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .09em; }
-.hearts { color: #ff9f95; letter-spacing: .08em; white-space: nowrap; font-size: 17px; }
 .coin-count { color: var(--gold); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.energy { min-width: 112px; }
-.energy-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
-.energy-value { color: var(--gold); font-weight: 800; }
+.distance { min-width: 112px; }
+.distance-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
+.distance-value { color: var(--gold); font-weight: 800; }
 progress { height: 7px; width: 100%; display: block; margin-top: 3px; appearance: none; border: 0; border-radius: 10px; overflow: hidden; background: #385247; color: var(--gold); }
 progress::-webkit-progress-bar { background: #385247; }
 progress::-webkit-progress-value { background: var(--gold); }
@@ -85,16 +84,13 @@ select { width: 100%; min-height: 44px; padding: 5px 8px; border: 1px solid var(
 .goal { min-height: 36px; margin: 0; padding: 8px 16px; background: #193027; color: #e7ead2; font-size: 12px; line-height: 1.45; }
 .goal::before { content: "◆"; color: var(--gold); margin-right: 8px; font-size: 10px; }
 .controls { display: flex; justify-content: space-between; gap: 7px; padding: 10px 13px 12px; background: #14251f; }
-.keys { display: flex; gap: 6px; }
 .controls button {
   display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 47px;
-  padding: 0 12px; font-size: 13px; font-weight: 750; touch-action: none;
+  min-width: min(28%, 150px); padding: 0 12px; font-size: 13px; font-weight: 750; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .controls button:disabled { opacity: .65; cursor: default; }
-.controls button[aria-disabled="true"] { opacity: .7; }
 .controls button.held { background: #3a5a45; border-color: var(--mint); }
-.controls #special.ready { color: var(--gold); border-color: #b8904c; background: #493b25; }
 .glyph { font-size: 17px; }
 kbd { font: 700 11px system-ui; border: 1px solid #567265; border-radius: 4px; padding: 1px 5px; color: var(--muted); }
 .route { display: flex; gap: 8px; list-style: none; margin: 14px 0 0; padding: 0; }
@@ -123,9 +119,9 @@ dialog::backdrop { background: #051511bd; }
   .toolbar { margin: 0; gap: 5px; }
   .hud { padding: 8px; gap: 5px; }
   .hud h2 { font-size: 13px; }
-  .hearts, .coin-count { font-size: 14px; letter-spacing: 0; }
-  .energy { min-width: 79px; }
-  .energy-line { font-size: 10px; }
+  .coin-count { font-size: 14px; }
+  .distance { min-width: 79px; }
+  .distance-line { font-size: 10px; }
   .controls { padding: 7px 6px; }
   .controls button { padding: 0 7px; gap: 3px; font-size: 12px; }
   .controls kbd { display: none; }
@@ -152,7 +148,7 @@ dialog::backdrop { background: #051511bd; }
   .course { margin-bottom: 6px; }
   .route { display: none; }
   .goal {
-    position: absolute; z-index: 2; bottom: 6px; left: 105px; right: 235px;
+    position: absolute; z-index: 2; bottom: 6px; left: min(29%, 167px); right: min(29%, 167px);
     min-height: 0; padding: 0; background: transparent; pointer-events: none;
     font-size: 11px; line-height: 1.25; text-align: center;
   }
@@ -177,11 +173,10 @@ dialog::backdrop { background: #051511bd; }
   <section class="game" aria-labelledby="stage-name">
     <header class="hud">
       <div><span class="label" id="stage-number">ステージ 1 / 3</span><h2 id="stage-name">はじまりの草原</h2></div>
-      <div><span class="label">ライフ</span><span class="hearts" id="hearts" aria-label="ライフ 5 / 5">♥♥♥♥♥</span></div>
       <div><span class="label">コイン</span><span class="coin-count" id="coin-count">0</span></div>
-      <div class="energy">
-        <div class="energy-line"><label for="energy">必殺技ゲージ</label><span class="energy-value" id="energy-value">100%</span></div>
-        <progress id="energy" value="100" max="100"></progress>
+      <div class="distance">
+        <div class="distance-line"><label for="distance">ゴールまで</label><span class="distance-value" id="distance-value">100%</span></div>
+        <progress id="distance" value="0" max="100" aria-label="走った距離の割合"></progress>
       </div>
     </header>
     <div class="scene">
@@ -190,7 +185,7 @@ dialog::backdrop { background: #051511bd; }
         <div class="card">
           <span class="crest" aria-hidden="true">✦</span>
           <h2 id="overlay-title" tabindex="-1">ことばの力で冒険へ</h2>
-          <p id="overlay-text">問題に正解して必殺技を放ち、城のボスを倒そう！</p>
+          <p id="overlay-text">自動で走るよ。ダッシュとジャンプで穴や敵をよけよう！</p>
           <label class="course" id="course-label">学習コース
             <select id="course">
               <option value="e5">英検5級</option><option value="e">英検4級</option>
@@ -202,17 +197,10 @@ dialog::backdrop { background: #051511bd; }
         </div>
       </div>
     </div>
-    <p class="goal" id="goal" aria-live="polite">右へ進み、モンスターを倒してゴールを目指そう。</p>
+    <p class="goal" id="goal" aria-live="polite">ダッシュは長押し。穴や敵はジャンプで飛び越えよう。</p>
     <div class="controls" aria-label="ゲーム操作">
-      <div class="keys">
-        <button id="left" data-control="left" type="button" aria-label="左へ移動"><span class="glyph" aria-hidden="true">◀</span><kbd aria-hidden="true">←</kbd></button>
-        <button id="right" data-control="right" type="button" aria-label="右へ移動"><span class="glyph" aria-hidden="true">▶</span><kbd aria-hidden="true">→</kbd></button>
-      </div>
-      <div class="keys">
-        <button data-control="jump" type="button"><span class="glyph" aria-hidden="true">↑</span>ジャンプ<kbd aria-hidden="true">Space</kbd></button>
-        <button data-control="shoot" type="button"><span class="glyph" aria-hidden="true">➶</span>弓矢<kbd aria-hidden="true">X</kbd></button>
-        <button id="special" type="button"><span class="glyph" aria-hidden="true">✦</span>必殺技<kbd aria-hidden="true">C</kbd></button>
-      </div>
+      <button id="dash" data-control="dash" type="button"><span class="glyph" aria-hidden="true">»</span>ダッシュ<kbd aria-hidden="true">Shift</kbd></button>
+      <button id="jump" data-control="jump" type="button"><span class="glyph" aria-hidden="true">↑</span>ジャンプ<kbd aria-hidden="true">Space</kbd></button>
     </div>
   </section>
   <ol class="route" aria-label="冒険の道のり">
@@ -223,12 +211,12 @@ dialog::backdrop { background: #051511bd; }
 </main>
 <dialog id="quiz" aria-labelledby="quiz-title">
   <span class="label" id="quiz-course"></span>
-  <h2 id="quiz-title">必殺技チャレンジ</h2>
+  <h2 id="quiz-title">ゴールの問題</h2>
   <p id="question"></p>
   <div class="answers" id="answers"></div>
   <p id="feedback" role="status" hidden></p>
   <div class="dialog-actions">
-    <button type="button" id="close-quiz">バトルにもどる</button>
+    <button type="button" id="retry-quiz" hidden>次の問題に挑戦</button>
     <button class="primary" type="button" id="cast" hidden>スターアローを放つ</button>
   </div>
 </dialog>
@@ -396,34 +384,36 @@ const controls = [...document.querySelectorAll("[data-control]")];
 const route = [...document.querySelectorAll(".route li")];
 const worldHeight = 360;
 const floor = 306;
-const maxLife = 5;
+const startX = 106;
+const runSpeed = 160;
+const dashSpeed = 290;
 const colors = { gold: "#ffd47a", mint: "#a6e8b8", purple: "#db9aff" };
 const stages = [
   {
-    name: "はじまりの草原", creature: "ライボルトン", background: "01", monster: "01", length: 1560,
-    platforms: [[310, 248, 126], [755, 225, 132], [873, 161, 116], [1090, 255, 134]],
-    crystals: [[370, 219], [815, 197], [1160, 226]],
-    coins: [[195, 279], [232, 279], [270, 279], [320, 226], [420, 226], [713, 249], [775, 201],
-      [857, 172], [893, 137], [974, 137], [1130, 232], [1210, 232], [1382, 279]],
-    chest: [941, 161],
-    enemies: [[540, 3, 58], [1040, 3, 78]], land: ["#9cd16a", "#578843", "#355439"]
+    name: "はじまりの草原", background: "01", monster: "01", length: 1560,
+    gaps: [[421, 497], [1080, 1162]],
+    platforms: [[768, 245, 88], [859, 187, 92]],
+    coins: [[195, 279], [232, 279], [270, 279], [437, 225], [477, 225], [578, 279],
+      [659, 220], [814, 221], [919, 163], [1097, 225], [1142, 225], [1305, 279]],
+    chest: [916, 187],
+    enemies: [667, 1305], land: ["#9cd16a", "#578843", "#355439"]
   },
   {
-    name: "ことばの森", creature: "フレアキトン", background: "02", monster: "03", length: 1850,
-    platforms: [[280, 250, 136], [555, 215, 120], [930, 245, 152], [1048, 175, 119], [1170, 117, 120],
-      [1350, 216, 170]],
-    crystals: [[345, 222], [616, 187], [1004, 215], [1450, 190]],
-    coins: [[235, 279], [300, 226], [389, 226], [526, 253], [568, 191], [654, 191], [782, 279],
-      [956, 221], [1057, 151], [1129, 151], [1188, 93], [1274, 93], [1379, 193], [1502, 191], [1680, 279]],
-    chest: [1232, 117],
-    enemies: [[485, 4, 80], [900, 4, 82], [1450, 5, 110]], land: ["#70a458", "#415f3e", "#2b4534"]
+    name: "ことばの森", background: "02", monster: "03", length: 1770,
+    gaps: [[356, 442], [804, 960], [1381, 1469]],
+    platforms: [[556, 249, 130], [1100, 244, 90], [1190, 186, 106]],
+    coins: [[203, 279], [378, 225], [420, 225], [553, 279], [642, 223], [830, 216],
+      [881, 209], [934, 216], [1050, 279], [1150, 220], [1240, 163], [1403, 225], [1450, 225]],
+    chest: [1250, 186],
+    enemies: [612, 1120, 1550], land: ["#70a458", "#415f3e", "#2b4534"]
   },
   {
-    name: "魔王の城", creature: "深淵の魔導王", background: "07", monster: "09", length: 1090,
-    platforms: [[298, 246, 126], [557, 229, 130]],
-    crystals: [[362, 218], [620, 201]],
-    coins: [[188, 279], [231, 279], [321, 222], [400, 222], [583, 204], [664, 204]],
-    enemies: [[832, 18, 24]], land: ["#bc9ed4", "#61547e", "#3c314f"],
+    name: "魔王の城", background: "07", monster: "09", length: 1500,
+    gaps: [[365, 451], [866, 1014]],
+    platforms: [[545, 250, 111], [1160, 246, 98]],
+    coins: [[190, 279], [382, 225], [428, 225], [577, 225], [697, 279], [904, 215], [965, 215], [1210, 222]],
+    flames: [245, 727, 1135, 1310],
+    enemies: [], land: ["#bc9ed4", "#61547e", "#3c314f"],
     boss: true
   }
 ];
@@ -439,18 +429,16 @@ for (const stage of stages) {
 }
 
 const keyMap = new Map([
-  ["ArrowLeft", "left"], ["KeyA", "left"], ["ArrowRight", "right"], ["KeyD", "right"],
-  ["ArrowUp", "jump"], ["KeyW", "jump"], ["Space", "jump"], ["KeyX", "shoot"]
+  ["ShiftLeft", "dash"], ["ShiftRight", "dash"], ["KeyX", "dash"],
+  ["ArrowUp", "jump"], ["KeyW", "jump"], ["Space", "jump"]
 ]);
 const keys = new Set();
 const pointers = new Map();
-const queued = new Set();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let width = 930;
 let phase = "title";
 let stageIndex = 0;
-let player, enemies, crystals, arrows, hazards, bursts;
-let camera, elapsed, energy, bossClock;
+let player, camera, elapsed, bursts, shields, jumpBuffer;
 let course = "e5";
 let questions = [];
 let question;
@@ -459,14 +447,13 @@ let attempts = 0;
 let loot, coinCount, chestCount;
 let muted = true;
 let audio;
-let gateHint = false;
-let ready = false;
 let lastTime = 0;
 let lastHud = "";
 let lastGoal = "";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const stage = () => stages[stageIndex];
+const finish = () => stage().length - 104;
 
 function resetLoot() {
   coinCount = 0;
@@ -493,21 +480,16 @@ function sayGoal(message) {
 }
 
 function drawHud() {
-  const charge = Math.floor(energy);
-  const stamp = stageIndex + ":" + player.hp + ":" + charge + ":" + coinCount + ":" + phase;
+  const distance = Math.floor(clamp((player.x - startX) * 100 / (finish() - startX), 0, 100));
+  const stamp = stageIndex + ":" + distance + ":" + coinCount + ":" + phase;
   if (stamp === lastHud) return;
   lastHud = stamp;
   $("stage-number").textContent = "ステージ " + (stageIndex + 1) + " / " + stages.length;
   $("stage-name").textContent = stage().name;
-  $("hearts").textContent = "♥".repeat(player.hp) + "♡".repeat(maxLife - player.hp);
-  $("hearts").setAttribute("aria-label", "ライフ " + player.hp + " / " + maxLife);
   $("coin-count").textContent = coinCount;
-  $("energy").value = charge;
-  $("energy-value").textContent = charge === 100 ? "準備OK" : charge + "%";
+  $("distance").value = distance;
+  $("distance-value").textContent = distance === 100 ? "到着" : (100 - distance) + "%";
   $("pause").disabled = phase !== "play";
-  $("special").disabled = phase !== "play";
-  $("special").setAttribute("aria-disabled", charge < 100 ? "true" : "false");
-  $("special").classList.toggle("ready", charge === 100 && phase === "play");
   for (const button of controls) button.disabled = phase !== "play";
   route.forEach((item, i) => {
     if (i === stageIndex) item.setAttribute("aria-current", "step");
@@ -519,33 +501,21 @@ function drawHud() {
 function clearInput() {
   keys.clear();
   pointers.clear();
-  queued.clear();
+  jumpBuffer = 0;
   for (const button of controls) button.classList.remove("held");
 }
 
 function resetStage(index) {
   stageIndex = index;
-  const level = stage();
-  player = { x: 106, y: floor, vy: 0, facing: 1, hp: maxLife, grounded: true, invincible: 0, cooldown: 0, recoil: 0 };
-  enemies = level.enemies.map(([x, hp, roam], i) => ({
-    x, home: x, y: floor, hp, maxHp: hp, roam, direction: i % 2 ? 1 : -1,
-    shield: level.boss, secondPhase: false, flash: 0, strike: 0
-  }));
-  crystals = level.crystals.map(([x, y]) => ({ x, y, collected: false }));
-  arrows = [];
-  hazards = [];
+  player = { x: startX, y: floor, vy: 0, grounded: true, grace: 0, dashing: false, dashTap: 0 };
+  shields = stage().boss ? 2 : 0;
   bursts = [];
   camera = 0;
   elapsed = 0;
-  energy = 100;
-  ready = true;
-  bossClock = 0;
-  gateHint = false;
   clearInput();
   drawHud();
-  sayGoal(level.boss ? "魔導王のバリアは、問題に正解してスターアローで破ろう。"
-    : index === 0 ? "ジャンプで敵をふむか、弓矢でたおそう。コイン10枚でライフが1つ回復！"
-      : "コインをたどって高い足場へ。すべてのモンスターを倒したら、右の門へ。");
+  sayGoal(index === 0 ? "自動で走るよ。敵や穴はジャンプでよけよう。"
+    : "広い穴はダッシュを押しながらジャンプ！");
 }
 
 function play() {
@@ -636,29 +606,19 @@ $("sound").addEventListener("click", async () => {
   }
 });
 
-function addEnergy(value) {
-  energy = clamp(energy + value, 0, 100);
-  if (energy === 100 && !ready) {
-    ready = true;
-    tone([523, 659, 784]);
-  }
-}
-
 function offerQuiz() {
-  if (phase !== "play") return;
-  if (energy < 100) {
-    sayGoal("ゲージがいっぱいになったら挑戦できるよ。宝石や弓矢でためよう。");
-    return;
-  }
   if (!questions.length) questions = shuffle(questionBank[course]);
   question = questions.pop();
+  const alreadyOpen = quiz.open;
   phase = "quiz";
   clearInput();
+  $("quiz-title").textContent = stage().boss ? "魔導王のバリア　残り" + shields + "枚" : "ゴールの問題";
   $("quiz-course").textContent = $("course").selectedOptions[0].textContent;
   $("question").textContent = question[0];
   $("feedback").hidden = true;
-  $("close-quiz").hidden = false;
+  $("retry-quiz").hidden = true;
   $("cast").hidden = true;
+  $("cast").textContent = stage().boss ? "スターアローを放つ" : "ステージクリア";
   const buttons = shuffle(question[1]).map((choice) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -667,7 +627,7 @@ function offerQuiz() {
     return button;
   });
   $("answers").replaceChildren(...buttons);
-  quiz.showModal();
+  if (!alreadyOpen) quiz.showModal();
   buttons[0].focus();
   drawHud();
 }
@@ -684,41 +644,32 @@ function gradeAnswer(choice, selected, buttons) {
   if (!success) selected.classList.add("incorrect");
   $("feedback").textContent = (success ? "正解！ " : "正解は「" + question[2] + "」。もう一度挑戦できるよ。 ") + question[3];
   $("feedback").hidden = false;
-  $("close-quiz").hidden = success;
+  $("retry-quiz").hidden = success;
   $("cast").hidden = !success;
-  (success ? $("cast") : $("close-quiz")).focus();
+  (success ? $("cast") : $("retry-quiz")).focus();
   tone(success ? [523, 659, 784] : [330, 262]);
 }
 
-function endQuiz(cast) {
-  if (phase !== "quiz") return;
-  quiz.close();
-  play();
-  if (!cast) return;
-  energy = 0;
-  ready = false;
-  burst(player.x, player.y - 28, colors.gold, 124);
-  tone([392, 587, 784, 1047]);
-  const targets = enemies.filter((enemy) => enemy.hp > 0 && enemy.x >= camera - 15 && enemy.x <= camera + width + 15);
-  for (const enemy of targets) {
-    burst(enemy.x, enemy.y - (stage().boss ? 58 : 29), colors.gold, 58, player.x, player.y - 28);
-    damage(enemy, 5, true);
+$("retry-quiz").addEventListener("click", offerQuiz);
+$("cast").addEventListener("click", () => {
+  if (stage().boss) {
+    shields--;
+    burst(stage().length - 50, floor - 64, colors.gold, 85, player.x, player.y - 33);
+    tone([392, 587, 784, 1047]);
+    if (shields > 0) {
+      offerQuiz();
+      return;
+    }
+    quiz.close();
+    sayGoal("スターアローで魔導王をたおした！");
+    const result = "コイン " + coinCount + "枚・宝箱 " + chestCount + "個。学習問題 " + attempts + "問中 " + correct + "問正解！";
+    showOverlay("clear", "クエストクリア！", result, "もう一度あそぶ");
+  } else {
+    quiz.close();
+    showOverlay("next", stage().name + "クリア！", "次は「" + stages[stageIndex + 1].name + "」へ。", "次のステージへ");
   }
-  if (!stage().boss) {
-    sayGoal(targets.length ? "スターアローが命中！ 右の門を目指そう。" : "スターアローが発動！ 次はモンスターが見えるところで使おう。");
-  } else if (!targets.length) {
-    sayGoal("魔導王が見えるところまで進んでから、スターアローを使おう。");
-  }
-  drawHud();
-}
-
-$("special").addEventListener("click", offerQuiz);
-$("close-quiz").addEventListener("click", () => endQuiz(false));
-$("cast").addEventListener("click", () => endQuiz(true));
-quiz.addEventListener("cancel", (event) => {
-  event.preventDefault();
-  if ($("cast").hidden) endQuiz(false);
 });
+quiz.addEventListener("cancel", (event) => event.preventDefault());
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || phase === "quiz") return;
@@ -728,18 +679,13 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (phase !== "play") return;
-  if (event.code === "KeyC") {
-    event.preventDefault();
-    if (!event.repeat) offerQuiz();
-    return;
-  }
-  // Preserve Space activation for buttons reached with the Tab key.
+  // Preserve Space activation for controls reached with the Tab key.
   if (event.code === "Space" && event.target.closest("button")) return;
   const control = keyMap.get(event.code);
   if (!control) return;
   event.preventDefault();
   keys.add(event.code);
-  if (!event.repeat) queued.add(control);
+  if (control === "jump" && !event.repeat) jumpBuffer = .13;
 });
 document.addEventListener("keyup", (event) => keys.delete(event.code));
 window.addEventListener("blur", () => {
@@ -760,7 +706,7 @@ for (const button of controls) {
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, control);
-    queued.add(control);
+    if (control === "jump") jumpBuffer = .13;
     button.classList.add("held");
   });
   function release(event) {
@@ -771,7 +717,9 @@ for (const button of controls) {
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
   button.addEventListener("click", (event) => {
-    if (phase === "play" && event.detail === 0) queued.add(control);
+    if (phase !== "play" || event.detail !== 0) return;
+    if (control === "jump") jumpBuffer = .13;
+    else player.dashTap = .28;
   });
 }
 
@@ -783,54 +731,10 @@ function burst(x, y, color, radius, fromX = x, fromY = y) {
   bursts.push({ x, y, color, radius, fromX, fromY, age: 0 });
 }
 
-function damage(enemy, amount, magic) {
-  if (enemy.shield && !magic) {
-    enemy.flash = .16;
-    addEnergy(7);
-    return;
-  }
-  if (enemy.shield) {
-    enemy.shield = false;
-    sayGoal("バリアが消えた！ 弓矢で攻撃しよう。光ったらジャンプで魔法をよけよう。");
-  }
-  enemy.hp = Math.max(0, enemy.hp - amount);
-  enemy.flash = .17;
-  if (!magic) {
-    addEnergy(12);
-    burst(enemy.x, enemy.y - 32, colors.mint, 18);
-    tone([300]);
-  }
-  if (enemy.hp === 0) {
-    burst(enemy.x, enemy.y - 30, colors.gold, stage().boss ? 104 : 43);
-    if (stage().boss) {
-      hazards = [];
-      tone([392, 523, 659, 784, 1047]);
-      sayGoal("魔導王をたおした！ ことばの力で城を守ったよ。");
-      const result = "コイン " + coinCount + "枚・宝箱 " + chestCount + "個。必殺技チャレンジ " + attempts + "問中 " + correct + "問正解！";
-      showOverlay("clear", "クエストクリア！", result, "もう一度あそぶ");
-    } else if (enemies.every((foe) => foe.hp === 0)) {
-      gateHint = false;
-      sayGoal("モンスターをたおした！ 右の門から次のステージへ。");
-    }
-  } else if (stage().boss && enemy.hp <= 9 && !enemy.secondPhase) {
-    enemy.secondPhase = true;
-    enemy.shield = true;
-    sayGoal("魔導王がバリアを張り直した！ もう一度スターアローで破ろう。");
-  }
-}
-
-function hurt(origin) {
-  if (player.invincible > 0 || phase !== "play") return;
-  player.hp--;
-  player.invincible = 1.25;
-  player.recoil = player.x < origin ? -235 : 235;
-  player.vy = -215;
-  player.grounded = false;
-  burst(player.x, player.y - 27, "#ff9f95", 27);
+function lose(reason) {
+  burst(player.x, Math.min(floor, player.y), "#ff9f95", 30);
   tone([185, 127]);
-  if (player.hp === 0) {
-    showOverlay("lost", "もう一度チャレンジ", stage().name + "の入口から再挑戦できるよ。", "このステージをやり直す");
-  }
+  showOverlay("lost", reason, stage().name + "の入口からやり直そう。", "このステージをやり直す");
 }
 
 function collectLoot() {
@@ -840,149 +744,72 @@ function collectLoot() {
     coin.collected = true;
     coinCount++;
     burst(coin.x, coin.y, colors.gold, 14);
-    if (coinCount % 10 === 0 && player.hp < maxLife) {
-      player.hp++;
-      sayGoal("コイン" + coinCount + "枚！ ライフが1つ回復したよ。");
-      tone([523, 659, 784]);
-    } else {
-      tone([784, 1047]);
-    }
+    tone([784, 1047]);
   }
-  if (chest && !chest.opened && player.grounded && Math.abs(chest.x - player.x) < 25 && Math.abs(chest.y - player.y) < 2) {
+  if (chest && !chest.opened && player.grounded && Math.abs(chest.x - player.x) < 22 && Math.abs(chest.y - player.y) < 2) {
     chest.opened = true;
     chestCount++;
-    player.hp = Math.min(maxLife, player.hp + 1);
-    addEnergy(45);
+    coinCount += 5;
     burst(chest.x, chest.y - 20, colors.gold, 47);
-    sayGoal("宝箱を発見！ ライフと必殺技ゲージが回復するよ。");
+    sayGoal("宝箱を発見！ コインを5枚ゲット。");
     tone([392, 523, 659, 784]);
   }
 }
 
+function overGap(x) {
+  return stage().gaps.some(([from, to]) => x > from && x < to);
+}
+
 function movePlayer(dt) {
-  const moving = Number(held("right") || queued.has("right")) - Number(held("left") || queued.has("left"));
-  if (moving) player.facing = moving;
-  if (player.grounded && queued.has("jump")) {
-    player.vy = -480;
+  player.grace = player.grounded ? .06 : Math.max(0, player.grace - dt);
+  if (jumpBuffer > 0 && player.grace > 0) {
+    player.vy = -460;
     player.grounded = false;
+    player.grace = 0;
+    jumpBuffer = 0;
     tone([330, 470]);
   }
+  jumpBuffer = Math.max(0, jumpBuffer - dt);
+  player.dashTap = Math.max(0, player.dashTap - dt);
+  player.dashing = held("dash") || player.dashTap > 0;
   const previousY = player.y;
-  player.x = clamp(player.x + (moving * 243 + player.recoil) * dt, 30, stage().length - 20);
-  player.recoil *= Math.max(0, 1 - dt * 11);
+  player.x = Math.min(finish(), player.x + (player.dashing ? dashSpeed : runSpeed) * dt);
   player.vy += 1130 * dt;
   player.y += player.vy * dt;
   player.grounded = false;
+  if (player.vy < 0) return;
+  let landing = !overGap(player.x) && previousY <= floor && player.y >= floor ? floor : Infinity;
   for (const [x, y, length] of stage().platforms) {
-    if (player.vy > 0 && previousY <= y + 1 && player.y >= y && player.x + 10 > x && player.x - 10 < x + length) {
-      player.y = y;
-      player.vy = 0;
-      player.grounded = true;
-    }
+    if (previousY <= y && player.y >= y && player.x + 8 >= x && player.x - 8 <= x + length) landing = Math.min(landing, y);
   }
-  if (player.y >= floor) {
-    player.y = floor;
+  if (landing < Infinity) {
+    player.y = landing;
     player.vy = 0;
     player.grounded = true;
   }
-  player.invincible = Math.max(0, player.invincible - dt);
-  player.cooldown -= dt;
-  if (player.cooldown <= 0 && (held("shoot") || queued.has("shoot"))) {
-    player.cooldown = .29;
-    arrows.push({ x: player.x + 24 * player.facing, y: player.y - 31, vx: 625 * player.facing, life: .78 });
-    tone([380, 310]);
-  }
-  for (const crystal of crystals) {
-    if (!crystal.collected && Math.abs(crystal.x - player.x) < 25 && Math.abs(crystal.y - (player.y - 28)) < 30) {
-      crystal.collected = true;
-      addEnergy(38);
-      burst(crystal.x, crystal.y, colors.mint, 31);
-      tone([659, 880]);
-    }
-  }
-  collectLoot();
-  return previousY;
-}
-
-function moveEnemies(dt, previousY) {
-  for (const enemy of enemies) {
-    if (enemy.hp === 0) continue;
-    enemy.flash = Math.max(0, enemy.flash - dt);
-    if (stage().boss) {
-      enemy.x = enemy.home + Math.sin(elapsed * 1.65) * enemy.roam;
-      if (Math.abs(enemy.x - player.x) < 635) {
-        bossClock += dt;
-        const interval = enemy.secondPhase ? 1.75 : 2.35;
-        enemy.strike = bossClock >= interval - .55 ? 1 : 0;
-        if (bossClock >= interval) {
-          bossClock = 0;
-          const direction = player.x < enemy.x ? -1 : 1;
-          const high = enemy.secondPhase && player.y < floor - 24;
-          hazards.push({ x: enemy.x + direction * 53, y: floor - (high ? 77 : 19), vx: direction * (enemy.secondPhase ? 312 : 250) });
-          tone([143, 100]);
-        }
-      }
-    } else {
-      enemy.x += enemy.direction * (stageIndex ? 65 : 50) * dt;
-      if (Math.abs(enemy.x - enemy.home) >= enemy.roam) {
-        enemy.x = clamp(enemy.x, enemy.home - enemy.roam, enemy.home + enemy.roam);
-        enemy.direction = -enemy.direction;
-      }
-    }
-    if (Math.abs(enemy.x - player.x) >= (stage().boss ? 60 : 31)) continue;
-    const top = enemy.y - (stage().boss ? 92 : 50);
-    if (!stage().boss && previousY <= top && player.y >= top && player.y > previousY) {
-      player.y = top;
-      player.vy = -355;
-      player.grounded = false;
-      player.recoil = 0;
-      damage(enemy, enemy.hp, false);
-      tone([392, 587]);
-    } else if (player.y > top) {
-      hurt(enemy.x);
-    }
-  }
-}
-
-function moveProjectiles(dt) {
-  arrows = arrows.filter((arrow) => {
-    arrow.x += arrow.vx * dt;
-    arrow.life -= dt;
-    if (arrow.life <= 0) return false;
-    const enemy = enemies.find((foe) => foe.hp > 0
-      && Math.abs(foe.x - arrow.x) < (stage().boss ? 65 : 33)
-      && arrow.y >= foe.y - (stage().boss ? 134 : 57) && arrow.y <= foe.y);
-    if (enemy) damage(enemy, 1, false);
-    return !enemy;
-  });
-  hazards = hazards.filter((orb) => {
-    orb.x += orb.vx * dt;
-    if (Math.abs(orb.x - player.x) < 23 && orb.y + 10 > player.y - 46 && orb.y - 10 < player.y) {
-      hurt(orb.x);
-      return false;
-    }
-    return orb.x > 0 && orb.x < stage().length;
-  });
 }
 
 function update(dt) {
   elapsed += dt;
-  if (energy < 100) addEnergy(dt * 6);
-  const previousY = movePlayer(dt);
-  queued.clear();
-  moveEnemies(dt, previousY);
-  if (phase !== "play") return;
-  moveProjectiles(dt);
-  if (phase !== "play") return;
-  const target = clamp(player.x - width * .38, 0, Math.max(0, stage().length - width));
-  camera += (target - camera) * Math.min(1, dt * 8);
-  if (!stage().boss && player.x > stage().length - 104) {
-    if (enemies.every((enemy) => enemy.hp === 0)) {
-      showOverlay("next", stage().name + "クリア！", "次は「" + stages[stageIndex + 1].name + "」へ。", "次のステージへ");
-    } else if (!gateHint) {
-      gateHint = true;
-      sayGoal("門が閉まっているよ。残りのモンスターを見つけて倒そう。");
-    }
+  movePlayer(dt);
+  const target = clamp(player.x - width * .27, 0, Math.max(0, stage().length - width));
+  camera += (target - camera) * Math.min(1, dt * 9);
+  if (player.y > floor + 51) {
+    lose("穴に落ちた！");
+    return;
+  }
+  if (player.y > floor - 42 && stage().enemies.some(x => Math.abs(x - player.x) < 30)) {
+    lose("モンスターにぶつかった！");
+    return;
+  }
+  if (player.y > floor - 33 && stage().flames?.some(x => Math.abs(x - player.x) < 25)) {
+    lose("魔法にぶつかった！");
+    return;
+  }
+  collectLoot();
+  if (player.x >= finish() && player.grounded) {
+    offerQuiz();
+    return;
   }
   drawHud();
 }
@@ -1056,6 +883,7 @@ function paintGround(level) {
   line(camera, floor + 1, camera + width, floor + 1, edge, 4);
   const start = Math.floor(camera / 34) * 34;
   for (let x = start; x < camera + width + 34; x += 34) {
+    if (overGap(x + 10)) continue;
     const y = floor + 9 + (x * 7 % 27);
     polygon([[x, y], [x + 14, y - 4], [x + 22, y + 2], [x + 8, y + 6]], "#17291948");
     if (level.boss) {
@@ -1064,6 +892,27 @@ function paintGround(level) {
       const grass = 4 + (x % 13);
       polygon([[x, floor + 4], [x + 3, floor - grass], [x + 8, floor - 2], [x + 14, floor - grass * .73], [x + 12, floor + 4]], edge);
       if (x % 3 === 0) ellipse(x + 17, y + 6, 3, 2, "#dae58e6c");
+    }
+  }
+  for (const [from, to] of level.gaps) {
+    const depth = ctx.createLinearGradient(0, floor, 0, worldHeight);
+    depth.addColorStop(0, level.boss ? "#241c36" : "#334d42");
+    depth.addColorStop(1, "#111e25");
+    ctx.fillStyle = depth;
+    ctx.fillRect(from, floor - 2, to - from, worldHeight - floor + 2);
+    polygon([[from, floor - 2], [from + 15, floor + 13], [from + 19, worldHeight], [from, worldHeight]], lower);
+    polygon([[to, floor - 2], [to - 12, floor + 11], [to - 16, worldHeight], [to, worldHeight]], upper);
+    line(from, floor - 1, from + 14, floor + 13, edge, 3);
+    line(to - 12, floor + 11, to, floor - 1, edge, 3);
+    if (to - from >= 140) {
+      const x = from - 38;
+      line(x, floor - 46, x, floor - 2, "#3b302d", 4);
+      ctx.fillStyle = "#263029";
+      ctx.fillRect(x - 47, floor - 61, 94, 20);
+      ctx.fillStyle = colors.gold;
+      ctx.font = "bold 10px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("ダッシュ＋ジャンプ", x, floor - 47);
     }
   }
   for (const [x, y, length] of level.platforms) {
@@ -1078,8 +927,7 @@ function paintGround(level) {
 function paintGate(level) {
   if (level.boss) return;
   const x = level.length - 64;
-  const open = enemies.every((enemy) => enemy.hp === 0);
-  const light = open ? colors.gold : "#8ca391";
+  const light = colors.gold;
   ellipse(x, floor, 44, 10, "#17251770");
   ctx.beginPath();
   ctx.moveTo(x - 28, floor);
@@ -1087,26 +935,28 @@ function paintGate(level) {
   ctx.arc(x, floor - 48, 28, Math.PI, 0);
   ctx.lineTo(x + 28, floor);
   ctx.closePath();
-  ctx.fillStyle = open ? "#8d684d" : "#263730";
+  ctx.fillStyle = "#78543f";
   ctx.fill();
   ctx.strokeStyle = light;
   ctx.lineWidth = 4;
   ctx.stroke();
-  if (!open) {
-    for (const dx of [-14, 0, 14]) line(x + dx, floor - 59, x + dx, floor - 2, light, 2);
-  }
   diamond(x, floor - 91, 11, "#fff0c1", light);
 }
 
 function paintHero(x, y, time) {
-  const moving = phase === "play" && (held("left") || held("right"));
-  const stride = moving && player.grounded ? Math.sin(time * 18) * 6 : 0;
-  ellipse(x, floor + 3, 20, 5, "#15252366");
+  const moving = phase === "play";
+  const stride = moving && player.grounded ? Math.sin(time * (player.dashing ? 29 : 20)) * 7 : 0;
+  if (!overGap(x)) {
+    const lift = clamp((floor - y) / 98, 0, 1);
+    ellipse(x, floor + 3, 20 - 8 * lift, 5 - 2 * lift, "#15252366");
+  }
+  if (moving && player.dashing && !reduceMotion) {
+    line(x - 51, y - 36, x - 30, y - 36, "#fff2abbe", 3);
+    line(x - 60, y - 24, x - 35, y - 24, "#fff2ab85", 2);
+  }
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(player.facing, 1);
   ctx.lineCap = "round";
-  if (!reduceMotion && player.invincible > 0 && Math.floor(time * 13) % 2) ctx.globalAlpha = .5;
   const cape = moving ? -30 + Math.sin(time * 15) * 4 : -23;
   polygon([[-7, -52], [-19, -43], [cape, -11], [-4, -18], [9, -35]], "#152b2e");
   polygon([[-8, -48], [-17, -43], [cape + 3, -15], [-4, -22], [6, -35]], "#397b78");
@@ -1133,50 +983,25 @@ function paintHero(x, y, time) {
   ctx.restore();
 }
 
-function paintEnemy(enemy, level, x, time) {
+function paintEnemy(level, x, time) {
   const boss = level.boss;
-  const size = boss ? 171 : 84;
-  const y = enemy.y;
+  const size = boss ? 171 : 74;
   const bob = reduceMotion ? 0 : Math.sin(time * 4 + x / 70) * (boss ? 4 : 2);
-  ellipse(x, floor + 2, boss ? 59 : 29, boss ? 10 : 6, "#14231f86");
-  if (enemy.strike) ellipse(x, y - 26, 73, 42, "#ffae5b52");
-  if (enemy.shield) {
-    ellipse(x, y - 65, 74, 76, "#ae80ff45");
+  ellipse(x, floor + 2, boss ? 58 : 28, boss ? 10 : 6, "#14231f86");
+  if (boss && shields > 0) {
+    ellipse(x, floor - 65, 74, 76, "#ae80ff45");
     ctx.beginPath();
-    ctx.ellipse(x, y - 65, 74, 76, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = enemy.flash ? "#fff1ff" : colors.purple;
-    ctx.lineWidth = enemy.flash ? 4 : 2;
+    ctx.ellipse(x, floor - 65, 74, 76, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = colors.purple;
+    ctx.lineWidth = shields + 1;
     ctx.stroke();
   }
-  const sprite = level.sprite;
-  if (sprite.naturalWidth) {
-    ctx.save();
-    ctx.translate(x, y + 5 + bob);
-    if (!boss && enemy.direction > 0) ctx.scale(-1, 1);
-    ctx.globalAlpha = enemy.flash ? .68 : 1;
-    ctx.drawImage(sprite, -size / 2, -size, size, size);
-    ctx.restore();
+  if (level.sprite.naturalWidth) {
+    ctx.drawImage(level.sprite, x - size / 2, floor + 5 + bob - size, size, size);
   } else {
-    ellipse(x, y - 27, 22, 24, boss ? colors.purple : colors.gold);
-    ellipse(x - 7, y - 30, 3, 4, "#182623");
-    ellipse(x + 7, y - 30, 3, 4, "#182623");
-  }
-  if (phase === "title") return;
-  const barWidth = boss ? 130 : 46;
-  const barY = y - size - 3;
-  ctx.fillStyle = "#163129";
-  ctx.fillRect(x - barWidth / 2, barY, barWidth, 5);
-  ctx.fillStyle = boss ? (enemy.shield ? colors.purple : "#ff956e") : colors.gold;
-  ctx.fillRect(x - barWidth / 2, barY, barWidth * enemy.hp / enemy.maxHp, 5);
-  if (boss) {
-    ctx.textAlign = "center";
-    ctx.font = "bold 14px system-ui";
-    ctx.strokeStyle = "#231b35";
-    ctx.lineWidth = 4;
-    const label = enemy.strike ? "魔法がくる！" : level.creature;
-    ctx.strokeText(label, x, barY - 6);
-    ctx.fillStyle = enemy.strike ? colors.gold : "#faf3db";
-    ctx.fillText(label, x, barY - 6);
+    ellipse(x, floor - 27, 22, 24, boss ? colors.purple : colors.gold);
+    ellipse(x - 7, floor - 30, 3, 4, "#182623");
+    ellipse(x + 7, floor - 30, 3, 4, "#182623");
   }
 }
 
@@ -1220,30 +1045,23 @@ function render(time) {
   paintGround(level);
   paintGate(level);
   paintLoot(time);
-  for (const gem of crystals) {
-    if (gem.collected) continue;
-    const y = gem.y + (reduceMotion ? 0 : Math.sin(time * 3 + gem.x) * 4);
-    ellipse(gem.x, y, 14, 16, "#a6e8b844");
-    diamond(gem.x, y, 11, "#e1ffe8", "#63c499");
-  }
   if (phase === "title") {
-    paintEnemy(enemies[0], level, width * .85, time);
+    paintEnemy(level, width * .85, time);
+  } else if (level.boss) {
+    if (shields > 0) paintEnemy(level, level.length - 42, time);
+    for (const x of level.flames) {
+      const pulse = reduceMotion ? 0 : Math.sin(time * 6 + x) * 3;
+      ellipse(x, floor - 10, 22, 10, "#e2a3ff71");
+      polygon([[x - 16, floor], [x - 8, floor - 25], [x, floor - 37 - pulse],
+        [x + 12, floor - 22], [x + 17, floor]], "#a34de2");
+      diamond(x, floor - 13, 11, "#fff3ed", colors.purple);
+    }
   } else {
-    for (const enemy of enemies) {
-      if (enemy.hp > 0 && enemy.x > camera - 100 && enemy.x < camera + width + 100) paintEnemy(enemy, level, enemy.x, time);
+    for (const x of level.enemies) {
+      if (x > camera - 50 && x < camera + width + 50) paintEnemy(level, x, time);
     }
   }
   paintHero(phase === "title" ? width * .15 : player.x, player.y, time);
-  for (const arrow of arrows) {
-    const dir = Math.sign(arrow.vx);
-    line(arrow.x - 23 * dir, arrow.y, arrow.x, arrow.y, "#fff3be", 2);
-    polygon([[arrow.x + 3 * dir, arrow.y], [arrow.x - 6 * dir, arrow.y - 4], [arrow.x - 6 * dir, arrow.y + 4]], colors.gold);
-  }
-  for (const orb of hazards) {
-    ellipse(orb.x - Math.sign(orb.vx) * 9, orb.y, 19, 11, "#ea9aff77");
-    ellipse(orb.x, orb.y, 11, 10, colors.purple);
-    ellipse(orb.x, orb.y, 5, 5, "#fff5ef");
-  }
   for (const effect of bursts) {
     const progress = clamp(effect.age / .55, 0, 1);
     ctx.globalAlpha = 1 - progress;
@@ -1282,7 +1100,7 @@ function frame(ms) {
 
 resetLoot();
 resetStage(0);
-sayGoal("右へ進み、モンスターを倒してゴールを目指そう。");
+sayGoal("ダッシュは長押し。穴や敵はジャンプで飛び越えよう。");
 resize();
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
