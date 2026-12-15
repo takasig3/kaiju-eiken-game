@@ -187,7 +187,7 @@ export class Renderer {
     const squash = pose.land ? pose.land * 1.02 : 0;
     c.save();
     c.translate(x, y);
-    c.scale(facing * (1 - stretch + squash), 1 + stretch - squash);
+    c.scale(.86 * facing * (1 - stretch + squash), .86 * (1 + stretch - squash));
     const animation = quadrupedAnimations[character.animation];
     const sheet = animation && asset(animation.sheet);
     if (sheet?.naturalWidth) {
@@ -217,6 +217,26 @@ export class Renderer {
       this.oval(16, -26, 3, 1.8, "#ff9b8d");
       this.star(1, -17, 6, "#fff8c4");
     }
+    c.restore();
+  }
+
+  heart(x, y) {
+    const c = this.ctx;
+    c.save();
+    c.translate(x, y);
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.bezierCurveTo(-9, -18, -22, -4, -13, 4);
+    c.lineTo(0, 15);
+    c.lineTo(13, 4);
+    c.bezierCurveTo(22, -4, 9, -18, 0, -4);
+    c.closePath();
+    c.fillStyle = "#ff779c";
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = "#ffdbc8";
+    c.stroke();
+    this.oval(-6, -5, 3, 2, "#fff0e3");
     c.restore();
   }
 
@@ -265,6 +285,12 @@ export class Renderer {
       this.oval(coin.x, coin.y, rx + 2.4, 12, "#916347");
       this.oval(coin.x, coin.y - 1, rx, 9.5, coin.hidden ? "#9cebd8" : "#ffcf65");
       this.star(coin.x, coin.y - 1, Math.min(rx - 1, 6), coin.hidden ? "#effffe" : "#fff5bd");
+    }
+    for (const item of game.hearts) {
+      if (item.taken || !show(item.x, item.y)) continue;
+      const bob = reduced ? 0 : Math.sin(game.clock * 3.7 + item.x) * 3;
+      this.oval(item.x, item.y + bob, 20, 17, "#ffe3ee48");
+      this.heart(item.x, item.y + bob);
     }
     const [x, y] = level.relic;
     if (!game.relic && show(x, y) && level.hiddenRelic && !game.switchOn) {
@@ -348,7 +374,7 @@ export class Renderer {
     const style = styles[game.settings.style];
     const inMenu = game.mode === "menu";
     const displayX = inMenu ? Math.max(32, camera + this.width * .21) : p.x;
-    if (inMenu || p.grounded) this.oval(displayX, (inMenu ? FLOOR : p.y) + 3, 18, 4, "#314b5962");
+    if (inMenu || p.grounded) this.oval(displayX, (inMenu ? FLOOR : p.y) + 3, 15, 4, "#314b5962");
     if (!reduced) {
       for (const echo of game.trail) {
         c.globalAlpha = echo.life * 2.3;

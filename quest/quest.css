@@ -24,6 +24,8 @@ h1 em{color:var(--gold);font-style:normal}
 .stats{display:flex;gap:7px}
 .stat{background:#17313d;border:1px solid #456571;border-radius:8px;min-width:40px;padding:5px 8px;text-align:center;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .coin-symbol{color:var(--gold);margin-right:5px}
+.life{display:flex;align-items:center;gap:2px;color:#ff9ab6}
+.life .lost{color:#66808d}
 #combo{color:var(--aqua)}
 .scene{position:relative;background:#76bfd7;isolation:isolate;border-block:1px solid #506d76}
 canvas{width:100%;height:clamp(250px,41vw,475px);display:block}
@@ -58,6 +60,8 @@ canvas{width:100%;height:clamp(250px,41vw,475px);display:block}
 .controls{padding:8px 12px 9px;background:#1b303a}
 .pad{display:flex;gap:6px}
 .controls button{min-width:46px;min-height:48px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.directions{gap:8px}
+.directions button{min-width:72px;min-height:54px;font-size:19px}
 .controls button.held{background:#9bdec8;color:#1d3540;border-color:#a8efd7}
 kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
 .route{display:flex;gap:7px;list-style:none;padding:0;margin:12px 0 0}
@@ -69,7 +73,7 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
 @media(max-width:680px){
   .page{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
   h1{font-size:clamp(19px,6vw,29px)}
-  canvas{height:clamp(230px,calc(100dvh - 214px),650px)}
+  canvas{height:clamp(230px,calc(100dvh - 224px),650px)}
   .card{padding:8px 10px}
   .menu-grid select,.menu-grid .ghost{min-height:32px}
   .page-header{margin-bottom:8px}
@@ -79,13 +83,17 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
   .stat{min-width:36px;padding:3px 6px;font-size:12px}
   .controls{padding:6px}
   .controls button{padding:4px 7px;font-size:12px}
+  .controls .directions button{min-width:66px;font-size:19px}
   .controls kbd{display:none}
   .route li{padding:4px;font-size:10px}
   .route img{width:25px;height:25px}
 }
 @media(max-width:360px) and (orientation:portrait){
-  canvas{height:clamp(214px,calc(100dvh - 240px),475px)}
+  canvas{height:clamp(214px,calc(100dvh - 250px),475px)}
   .hint{font-size:11px;padding:5px 6px}
+  .controls .directions{gap:6px}
+  .controls .directions button{min-width:54px}
+  .life{gap:1px}
 }
 @media(orientation:landscape) and (max-height:520px){
   .page{padding:1px max(7px,env(safe-area-inset-right)) 1px max(7px,env(safe-area-inset-left))}
@@ -94,11 +102,12 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
   h1{font-size:25px;margin:0}
   .hud{padding:2px 8px}
   .stage-stamp strong{font-size:13px}
-  canvas{height:clamp(174px,calc(100dvh - 138px),380px)}
+  canvas{height:clamp(168px,calc(100dvh - 146px),380px)}
   .controls{padding:2px 7px}
   .controls button{min-height:44px;padding:4px 7px;font-size:12px}
+  .controls .directions button{min-height:50px}
   .controls kbd,.route{display:none}
-  .hint{position:absolute;z-index:2;bottom:6px;left:110px;right:178px;min-height:0;padding:0;background:transparent;font-size:10px;pointer-events:none}
+  .hint{position:absolute;z-index:2;bottom:6px;left:166px;right:178px;min-height:0;padding:0;background:transparent;font-size:10px;pointer-events:none}
   .card{padding:5px 8px;width:min(95%,570px)}
   .card h2{font-size:17px;margin-bottom:2px}
   .menu-grid{gap:2px 6px}

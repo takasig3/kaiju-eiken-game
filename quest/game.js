@@ -1,4 +1,4 @@
-import { FLOOR, characters, difficulty, levels, startingCharacter } from "./levels.js";
+import { FLOOR, MAX_LIVES, characters, difficulty, levels, startingCharacter } from "./levels.js";
 import { Learning } from "./learning.js";
 import { compareRuns, recordKey, saveProgress } from "./progress.js";
 
@@ -37,6 +37,7 @@ export class Game {
     this.cameraY = 0;
     this.accumulator = 0;
     this.fails = 0;
+    this.lives = MAX_LIVES;
     this.coins = 0;
     this.hiddenCoins = 0;
     this.relic = false;
@@ -55,6 +56,7 @@ export class Game {
       ...this.level.coins.map(([x, y]) => ({ x, y, taken: false, revealed: true })),
       ...this.level.hiddenCoins.map(([x, y, needsSwitch]) => ({ x, y, needsSwitch, taken: false, hidden: true, revealed: false }))
     ];
+    this.hearts = this.level.hearts.map(([x, y]) => ({ x, y, taken: false }));
     this.enemies = this.level.enemies.map(([home, roam, chases, y]) => ({ home, x: home, y, roam, chases, alive: true }));
     this.switchOn = false;
     this.decks = this.level.decks.map(deck => ({ ...deck, crumble: null }));
@@ -103,9 +105,10 @@ export class Game {
   }
 
   fail() {
+    if (this.mode !== "play") return;
     this.fails++;
+    this.lives--;
     this.sound.play("retry");
-    this.flash("もう一度！", "#ffd28c");
     this.sparks(this.player.x, Math.min(this.player.y, FLOOR), "#ffd09c", 18);
     this.time += 2;
     if (this.boss.active) {
@@ -113,6 +116,11 @@ export class Game {
       this.boss.next = this.clock + 1;
       this.quiz = null;
     }
+    if (!this.lives) {
+      this.mode = "gameover";
+      return;
+    }
+    this.flash("ライフ あと" + this.lives, "#ffd28c");
     this.respawn();
   }
 
@@ -131,7 +139,7 @@ export class Game {
 
   jump(air = false) {
     const p = this.player;
-    p.vy = air ? -405 : -491;
+    p.vy = air ? -431 : -517;
     p.grounded = false;
     p.support = null;
     p.jumps = air ? 2 : 1;
@@ -170,15 +178,16 @@ export class Game {
     else if (input.jumpPressed && p.jumps < 2) this.jump(true);
     else p.buffer = Math.max(0, p.buffer - dt);
     if (!input.jump && p.cut) {
-      p.vy = Math.max(p.vy, -237);
-      p.cut = false;
+      if (p.vy < -237) p.vy = Math.min(-237, p.vy + 4600 * dt);
+      else p.cut = false;
     }
 
     const direction = Number(input.right) - Number(input.left);
     if (direction) p.facing = direction;
     const cruise = input.dash ? DASH : MOVE;
     const speed = direction * cruise * this.tuning.speed;
-    p.vx += clamp(speed - p.vx, -dt * (direction ? 2350 : 3400), dt * (direction ? 2350 : 3400));
+    const acceleration = p.grounded ? (direction ? 2550 : 3350) : (direction ? 1880 : 2230);
+    p.vx += clamp(speed - p.vx, -dt * acceleration, dt * acceleration);
 
     if (p.support && this.available(p.support)) {
       const before = deckPosition(p.support, this.clock - dt);
@@ -193,7 +202,7 @@ export class Game {
     const left = this.boss.active ? arena.x + 12 : 23;
     const right = this.boss.active ? arena.x + arena.w - 12 : this.level.length - 28;
     p.x = clamp(p.x + p.vx * dt, left, right);
-    p.vy += dt * (p.vy < 0 ? 1080 : 1420);
+    p.vy = Math.min(770, p.vy + dt * (p.vy < 0 ? 1200 : 1660));
     p.y += p.vy * dt;
     const wasGrounded = p.grounded;
     const support = p.support;
@@ -220,13 +229,13 @@ export class Game {
     p.cut = false;
     p.jumps = 0;
     if (!wasGrounded && p.vy > 145) {
-      p.land = .16;
+      p.land = .12 + Math.min(p.vy, 550) * .00012;
       this.sparks(p.x, p.y, "#ddd5a8", 8, 77);
     }
     p.vy = 0;
     if (p.support?.kind === "crumble" && p.support.crumble === null) p.support.crumble = this.clock;
     if ((this.level.springs ?? []).some(x => Math.abs(x - p.x) < 18) && landing === FLOOR) {
-      p.vy = -650;
+      p.vy = -683;
       p.grounded = false;
       p.grace = 0;
       p.launch = .25;
@@ -240,7 +249,7 @@ export class Game {
   encounter(previous, x, y, radius, height, stomp) {
     const p = this.player;
     const top = y - height;
-    if (p.flight || Math.abs(x - p.x) > radius || p.y < top || p.y - 43 > y) return false;
+    if (p.flight || Math.abs(x - p.x) > radius || p.y < top || p.y - 37 > y) return false;
     if (p.vy > 0 && previous.y <= top + 3) {
       p.y = top;
       p.vy = -375;
@@ -282,6 +291,17 @@ export class Game {
 
   collect() {
     const p = this.player;
+    if (this.lives < MAX_LIVES) {
+      const heart = this.hearts.find(item => !item.taken && Math.abs(item.x - p.x) < 22
+        && Math.abs(item.y - (p.y - 25)) < 22);
+      if (heart) {
+        heart.taken = true;
+        this.lives++;
+        this.sound.play("good");
+        this.sparks(heart.x, heart.y, "#ffa6bb", 15, 112);
+        this.flash("ライフ回復！", "#ffbad0");
+      }
+    }
     for (const coin of this.collectibles) {
       if (coin.taken || (coin.needsSwitch && !this.switchOn)) continue;
       const horizontal = Math.abs(coin.x - p.x);
@@ -477,8 +497,8 @@ export class Game {
     }
     const target = this.horizontalView();
     this.camera += (target - this.camera) * Math.min(1, dt * 8.5);
-    const verticalTarget = clamp(p.y - 230 + Math.min(0, p.vy) * .08, this.level.arena.y - 325, 0);
-    this.cameraY += (verticalTarget - this.cameraY) * Math.min(1, dt * 7);
+    const verticalTarget = clamp(p.y - 230 + clamp(p.vy * .10, -48, 32), this.level.arena.y - 325, 0);
+    this.cameraY += (verticalTarget - this.cameraY) * (1 - Math.exp(-7.8 * dt));
     if (this.boss.active && !this.boss.hp && p.x >= this.level.arena.exitX && p.grounded && p.support?.id === "arena") this.finish();
   }
 

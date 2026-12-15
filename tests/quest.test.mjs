@@ -186,3 +186,33 @@ test('rankings prefer coins then time, with fastest ghost saved separately', () 
   assert.equal(race.lastResult.best, true);
   assert.equal(race.lastResult.fastest, false);
 });
+
+test('three lives, single-use heart pickups and clean game-over retries', () => {
+  const run = new Game(blank(), { play() {} });
+  run.start(base);
+  const heart = run.hearts[0];
+  Object.assign(run.player, { x: heart.x, y: heart.y + 25 });
+  run.collect();
+  assert.equal(heart.taken, false, 'save the heart while lives are full');
+  run.fail();
+  assert.equal(run.lives, 2);
+  Object.assign(run.player, { x: heart.x, y: heart.y + 25 });
+  run.collect();
+  assert.equal(run.lives, 3);
+  assert.equal(heart.taken, true);
+  run.fail();
+  Object.assign(run.player, { x: heart.x, y: heart.y + 25 });
+  run.collect();
+  assert.equal(run.lives, 2);
+  run.fail();
+  assert.equal(run.mode, 'play');
+  assert.equal(run.lives, 1);
+  run.fail();
+  assert.equal(run.mode, 'gameover');
+  assert.equal(run.lives, 0);
+  assert.equal(run.progress.records[recordKey(0, 'normal')], undefined);
+  run.start(base);
+  assert.equal(run.mode, 'play');
+  assert.equal(run.lives, 3);
+  assert.equal(run.hearts[0].taken, false);
+});

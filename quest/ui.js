@@ -1,5 +1,5 @@
 import { Game } from "./game.js";
-import { characters, difficulty, levels, startingCharacter, styles } from "./levels.js";
+import { MAX_LIVES, characters, difficulty, levels, startingCharacter, styles } from "./levels.js";
 import { loadProgress, formatTime, recordKey } from "./progress.js";
 import { Renderer } from "./render.js";
 import { Sound } from "./sound.js";
@@ -11,7 +11,10 @@ const game = new Game(progress, sound);
 const canvas = byId("field");
 const renderer = new Renderer(canvas);
 const controls = [...document.querySelectorAll("[data-input]")];
+const directionPad = byId("directions");
 const answers = [...document.querySelectorAll("[data-answer]")];
+const lifeIcons = Array.from({ length: MAX_LIVES }, () => document.createElement("span"));
+byId("lives").replaceChildren(...lifeIcons);
 const keyMap = new Map([
   ["ArrowLeft", "left"], ["KeyA", "left"], ["ArrowRight", "right"], ["KeyD", "right"],
   ["Space", "jump"], ["ArrowUp", "jump"], ["KeyW", "jump"],
@@ -109,6 +112,7 @@ function showMode() {
   byId("menu").hidden = game.mode !== "menu";
   byId("paused").hidden = game.mode !== "pause";
   byId("result").hidden = game.mode !== "result";
+  byId("gameover").hidden = game.mode !== "gameover";
   byId("study").hidden = true;
   byId("toast").hidden = true;
   displayedQuiz = null;
@@ -118,7 +122,10 @@ function showMode() {
   byId("pause").disabled = game.mode !== "play";
   for (const control of controls) control.disabled = game.mode !== "play";
   if (game.mode === "result") showResult();
-  const focus = { play: canvas, pause: byId("pause-title"), menu: byId("menu-title"), result: byId("result-title") };
+  const focus = {
+    play: canvas, pause: byId("pause-title"), menu: byId("menu-title"),
+    result: byId("result-title"), gameover: byId("gameover-title")
+  };
   focus[game.mode].focus({ preventScroll: true });
 }
 
@@ -149,6 +156,8 @@ byId("pause").onclick = pause;
 byId("resume").onclick = resume;
 byId("leave").onclick = menu;
 byId("result-menu").onclick = menu;
+byId("gameover-menu").onclick = menu;
+byId("retry").onclick = () => start(game.settings);
 byId("again").onclick = () => start(game.settings);
 byId("next").onclick = () => start({ ...game.settings, level: game.settings.level + 1 });
 byId("level").onchange = updateMenuDetail;
@@ -186,6 +195,11 @@ document.addEventListener("keyup", event => keys.delete(event.code));
 window.addEventListener("blur", pause);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 
+function paintHeldButtons() {
+  const pressed = new Set([...pointers.values()].map(pointer => pointer.action));
+  for (const control of controls) control.classList.toggle("held", pressed.has(control.dataset.input));
+}
+
 for (const button of controls) {
   const action = button.dataset.input;
   button.addEventListener("pointerdown", event => {
@@ -193,16 +207,29 @@ for (const button of controls) {
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { action, time: event.timeStamp });
-    button.classList.add("held");
+    paintHeldButtons();
     if (action === "jump") jumpPressed = true;
   });
+  if (action === "left" || action === "right") {
+    button.addEventListener("pointermove", event => {
+      const input = pointers.get(event.pointerId);
+      if (!input || event.pointerType !== "touch") return;
+      const bounds = directionPad.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      const onPad = x >= bounds.left - 13 && x <= bounds.right + 13 && y >= bounds.top - 16 && y <= bounds.bottom + 16;
+      const direction = onPad ? (x < (bounds.left + bounds.right) / 2 ? "left" : "right") : null;
+      if (input.action === direction) return;
+      input.action = direction;
+      paintHeldButtons();
+    });
+  }
   const release = event => {
     const input = pointers.get(event.pointerId);
     pointers.delete(event.pointerId);
     if (input && action === "dash" && event.type === "pointerup" && event.pointerType === "touch" && event.timeStamp - input.time < 190) {
       dashUntil = performance.now() + 680;
     }
-    if (![...pointers.values()].some(pointer => pointer.action === action)) button.classList.remove("held");
+    paintHeldButtons();
   };
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(event, release);
   button.addEventListener("click", event => {
@@ -217,7 +244,7 @@ const held = action => [...keys].some(key => keyMap.get(key) === action)
 
 function updatePresentation() {
   showMode();
-  const stamp = game.settings.level + ":" + game.coins + ":" + Math.floor(game.time * 10) + ":" + game.combo;
+  const stamp = game.settings.level + ":" + game.coins + ":" + Math.floor(game.time * 10) + ":" + game.combo + ":" + game.lives;
   if (hudStamp !== stamp) {
     hudStamp = stamp;
     byId("stage-number").textContent = "ステージ " + (game.settings.level + 1) + " / 3";
@@ -225,6 +252,11 @@ function updatePresentation() {
     byId("time").textContent = formatTime(game.time);
     byId("coins").textContent = game.coins;
     byId("combo").textContent = Math.max(1, game.combo) + "×";
+    byId("lives").setAttribute("aria-label", "ライフ " + game.lives + " / " + MAX_LIVES);
+    lifeIcons.forEach((icon, i) => {
+      icon.textContent = i < game.lives ? "♥" : "♡";
+      icon.classList.toggle("lost", i >= game.lives);
+    });
     route.forEach((item, i) => {
       if (i === game.settings.level) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");

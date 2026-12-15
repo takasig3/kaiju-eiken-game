@@ -1,5 +1,6 @@
 export const FLOOR = 300;
 export const HEIGHT = 360;
+export const MAX_LIVES = 3;
 export const startingCharacter = 1;
 
 export const characters = [
@@ -52,6 +53,7 @@ export const levels = [
     ],
     side: [deck("bough", 320, -140, 91), deck("lookout", 31, -487, 108), deck("treetop", 330, -724, 96)],
     checkpoints: ["rest1", "rest2", "rest3", "rest4"], springs: [325],
+    hearts: [[238, 23], [172, -318], [171, -665], [83, -983]],
     enemies: [[291, 24, false, 51], [332, 27, false, -463], [113, 22, false, -724]],
     relic: [365, -753], hiddenCoins: [...trail(340, -169, 3), ...trail(54, -516, 3), ...trail(346, -753, 3)],
     coins: [[324, 215], [324, 168], [319, 122], [124, -460], [296, -674], [322, -702]]
@@ -73,6 +75,7 @@ export const levels = [
     ],
     side: [deck("gantry", 310, -222, 103), deck("crates", 38, -452, 110), deck("gearnest", 336, -726, 93)],
     checkpoints: ["rest1", "rest2", "rest3", "rest4"], springs: [292],
+    hearts: [[273, 24], [278, -488], [82, -747], [83, -1093]],
     cannons: [{ x: 106, y: -205, toX: 291, target: "rest3" }],
     enemies: [[319, 24, false, 52], [317, 25, false, -460], [302, 23, false, -893]],
     relic: [375, -755], hiddenCoins: [...trail(329, -251, 3), ...trail(60, -481, 3), ...trail(348, -755, 3)],
@@ -96,6 +99,7 @@ export const levels = [
     ],
     side: [deck("nook", 333, -238, 93), deck("sealed", 39, -536, 112, "secret"), deck("crown", 327, -907, 95)],
     checkpoints: ["rest1", "rest2", "rest3", "rest4", "rest5"], springs: [319],
+    hearts: [[248, 21], [333, -585], [92, -844], [83, -1238]],
     warps: [{ x: 116, y: -211, toX: 190, target: "star4" }],
     switches: [{ x: 224, y: -470 }],
     enemies: [[302, 25, false, 49], [329, 20, true, -557], [190, 23, false, -729], [326, 25, true, -1073]],
