@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Game, deckPosition } from '../quest/game.js';
+import { Game } from '../quest/game.js';
 import { Learning } from '../quest/learning.js';
 import { questionBank } from '../quest/questions.js';
-import { characters, startingCharacter } from '../quest/levels.js';
+import { characters, FLOOR, levels, startingCharacter } from '../quest/levels.js';
 import { recordKey } from '../quest/progress.js';
 import { quadrupedAnimations, quadrupedFrame } from '../quest/quadrupeds.js';
 
@@ -39,226 +39,134 @@ test('the three quadrupeds are starters with distinct stride, aerial and landing
   }
 });
 
-test('learning, gates, physics and unlocks', () => {
-  let total = 0;
-  for (const rows of questionBank) {
-    total += rows.length;
-    const level = questionBank.indexOf(rows);
-    const learn = new Learning(level);
-    assert.ok(rows.some(([prompt]) => /___/.test(prompt)));
-    for (let i = 0; i < 8; i++) {
-      const q = learn.next();
-      assert.equal(q.options.length,2);
-      assert.equal(learn.answer(q, q.options.indexOf(q.item[2])).correct,true);
+test('the grammar decks and spaced review present three distinct choices', () => {
+  assert.equal(questionBank.flat().length, 36);
+  for (let level = 0; level < questionBank.length; level++) {
+    const learning = new Learning(level);
+    for (let i = 0; i < questionBank[level].length; i++) {
+      const q = learning.next();
+      assert.equal(new Set(q.options).size, 3);
+      assert.equal(learning.answer(q, q.options.indexOf(q.item[2])).correct, true);
     }
   }
-  assert.equal(total, 36);
-  const review = new Learning(0);
-  const wrong = review.next();
-  review.answer(wrong, 1 - wrong.options.indexOf(wrong.item[2]));
-  for (let i=0;i<2;i++) assert.notEqual(review.next().item, wrong.item);
-  assert.equal(review.next().item, wrong.item);
-
-  game.start(base);
-  const x = game.player.x;
-  advance(game, 100);
-  assert.equal(game.player.x,x);
-  advance(game, 40, {right:true});
-  assert.ok(game.player.x > x+45);
-  advance(game, 50, {left:true});
-  assert.ok(game.player.x < x+40);
-  step(game,{jumpPressed:true,jump:true});
-  advance(game,20,{jump:true});
-  step(game,{jumpPressed:true,jump:true});
-  assert.equal(game.player.jumps,2);
-  assert.ok(game.player.vy < -350);
-  advance(game,100);
-  assert.equal(game.player.grounded,true);
-
-  game.player.x = game.level.gaps[0][0]-1;
-  game.player.vx = 160;
-  advance(game,6,{right:true});
-  assert.ok(!game.player.grounded && game.player.grace > 0);
-  step(game,{right:true,jump:true,jumpPressed:true});
-  assert.equal(game.player.jumps,1);
-
-  game.start(base);
-  game.player.x = 574;
-  advance(game,80);
-  assert.equal(game.fails,1);
-  assert.equal(game.player.x,106);
-  game.player.safety = 0;
-  const first = game.enemies[0];
-  first.roam = 0;
-  game.player.x = first.home;
-  game.player.y = 262;
-  game.player.vy = 190;
-  step(game);
-  assert.equal(first.alive,false);
-  assert.ok(game.player.vy<0 && game.combo>=1);
-  game.player.x = game.level.springs[0];
-  game.player.y = 300;
-  game.player.vy = 0;
-  step(game);
-  assert.ok(game.player.vy<-590);
-
-  game.start({...base,level:1});
-  const lift=game.decks.find(x=>x.kind==='move');
-  const position=deckPosition(lift,0);
-  game.player.x=position.x+40;
-  game.player.y=position.y;
-  game.player.support=lift;
-  advance(game,30);
-  assert.equal(game.player.support,lift);
-  assert.notEqual(game.player.x,position.x+40);
-  const brittle=game.decks.find(x=>x.kind==='crumble');
-  game.player.x=brittle.x+36;
-  game.player.y=brittle.y;
-  game.player.support=brittle;
-  advance(game,1);
-  assert.notEqual(brittle.crumble,null);
-  advance(game,56);
-  assert.notEqual(game.player.support,brittle);
-  const cannon=game.level.cannons[0];
-  game.player.x=cannon.x-2;
-  game.player.y=300;
-  game.player.vx=180;
-  game.player.vy=0;
-  game.player.support=null;
-  advance(game,5,{right:true});
-  assert.ok(game.player.flight);
-  advance(game,160,{right:true});
-  assert.ok(game.player.x >= cannon.to && game.player.flight===null);
-
-  game.start({...base,level:2});
-  game.player.x=1859;
-  game.player.vx=180;
-  step(game,{right:true});
-  assert.equal(game.player.x,2460);
-  game.player.x=4360;
-  game.player.y=300;
-  step(game);
-  assert.ok(game.switchOn);
-  assert.ok(game.available(game.decks.find(x=>x.kind==='secret')));
-
-  game.start({...base,level:2});
-  const gate=game.gates[0];
-  game.player.x=gate.x-40;
-  game.study({x:game.player.x});
-  const right=gate.question.options.indexOf(gate.question.item[2]);
-  game.player.y=right===0?220:300;
-  game.player.x=gate.x+1;
-  game.study({x:gate.x-1});
-  assert.equal(game.mode,'play');
-  assert.ok(game.player.boost>0 && game.learning.correct===1);
-  const gate2=game.gates[1];
-  game.player.x=gate2.x-30;
-  game.study({x:game.player.x});
-  game.player.y=gate2.question.options.indexOf(gate2.question.item[2])===0?300:220;
-  game.player.x=gate2.x+1;
-  game.study({x:gate2.x-1});
-  assert.equal(game.mode,'play');
-  assert.equal(game.learning.review.length,1);
-
-  for (let i=0;i<3;i++) {
-    game.start({...base,level:i,character:i});
-    assert.equal("boss" in game, false);
-    game.player.x=game.level.length-77;
-    game.player.y=300;
-    game.time=38+i;
-    game.coins=Math.ceil(game.collectibles.length * .6);
-    game.relic=true;
-    step(game);
-    assert.equal(game.mode,'result');
-    assert.equal(game.lastResult.stars,3);
-    assert.equal(game.progress.cleared,i+1);
-    assert.ok(game.progress.records[recordKey(i,'normal')].scores.length);
-  }
-  game.start({...base,level:2,character:3,speed:'challenge'});
-  assert.equal(game.settings.character,3);
-  assert.equal(game.tuning.checkpoints,false);
-  assert.equal(game.learning.pool, questionBank[2]);
+  const learning = new Learning(0);
+  const first = learning.next();
+  learning.answer(first, (first.options.indexOf(first.item[2]) + 1) % 3);
+  assert.notEqual(learning.next().item, first.item);
+  assert.notEqual(learning.next().item, first.item);
+  assert.equal(learning.next().item, first.item);
+  const [prompt, options, answer] = first.item;
+  const saved = [{ item: [prompt, options.slice(0, 2), answer], after: 0 }];
+  assert.equal(new Learning(2, saved).next().options.length, 3);
 });
 
-test('all three courses can be cleared in the target time without skipping obstacles', () => {
-  const systemRandom = Math.random;
-  let seed = 20261215;
-  Math.random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  try {
-    const g=new Game({cleared:0,learning:0,records:{},review:{}},{play(){}});
-    const settings={level:0,speed:'normal',character:0,style:0,ghost:false};
-    const input={left:false,right:true,jump:true,jumpPressed:false,dash:false};
-    for(let index=0;index<3;index++){
-      g.start({...settings,level:index});
-      let cannon=false, warped=false;
-      for(let i=0;i<120*145 && g.mode==='play';i++){
-        const p=g.player;
-        const before=p.x;
-        const around=g.level.gaps.find(([l,r])=>p.x>=l-105&&p.x<=r+10);
-        input.jumpPressed=false;
-        input.dash=false;
-        input.left=false;
-        input.right=true;
-        const cannonHere=g.level.cannons?.some(c=>p.x>c.x-125&&p.x<c.x);
-        if(!cannonHere) {
-          const enemy=g.enemies.find(e=>e.alive&&e.x>p.x-26&&e.x<p.x+93);
-          const [edge,end]=around??[Infinity,-Infinity];
-          const wide=end-edge>130;
-          input.dash=wide&&p.x>edge-65&&p.x<end+5;
-          if(p.grounded || p.grace>0) {
-            if((p.x>edge-(wide?33:41)&&p.x<end) || (enemy && p.y>260 && enemy.x-p.x<78)) input.jumpPressed=true;
-          } else if(p.jumps===1 && p.vy>70 && p.y>229 &&
-             ((p.x>=edge-3 && p.x<end+15) || (enemy && enemy.x-p.x<42))) input.jumpPressed=true;
-        }
-        if (cannonHere && !p.grounded && !p.flight) input.right=false;
-        if (p.flight) cannon=true;
-        g.tick(input,1/120);
-        if (g.player.x-before>260 && !p.flight) warped=true;
-      }
-      assert.equal(g.mode,'result', g.level.name);
-      assert.ok(g.time >= 20 && g.time <= 90, g.level.name + ': ' + g.time + '秒');
-      if(index===1) assert.ok(cannon);
-      if(index===2) assert.ok(warped);
-    }
-  } finally {
-    Math.random = systemRandom;
+test('the boss quiz freezes play for two seconds and a correct answer hits only after the arrow arrives', () => {
+  const run = new Game(blank(), { play() {} });
+  run.start(base);
+  const deck = run.decks.find(item => item.id === 'arena');
+  Object.assign(run.player, { x: 142, y: deck.y, support: deck });
+  advance(run, 52);
+  assert.ok(run.quiz);
+  assert.equal(run.boss.active, true);
+  const { x, y } = run.player;
+  const time = run.time;
+  const hp = run.boss.hp;
+  const quiz = run.quiz;
+  run.answer(quiz.question.options.indexOf(quiz.question.item[2]));
+  run.answer((quiz.choice + 1) % 3);
+  advance(run, 228, { right: true, jumpPressed: true, jump: true });
+  assert.deepEqual([run.time, run.player.x, run.player.y, run.boss.hp], [time, x, y, hp]);
+  advance(run, 20);
+  assert.ok(run.boss.arrow);
+  assert.equal(run.boss.hp, hp);
+  advance(run, 54);
+  assert.equal(run.boss.hp, hp - 1);
+  assert.equal(run.learning.correct, 1);
+});
+
+test('each requested boss image is mapped to its stage and wrong answers launch distinct warning strikes', () => {
+  for (const [index, level] of levels.entries()) {
+    assert.equal(level.arena.asset, 'monster-0' + (index + 4) + '.webp');
+    const run = new Game(blank(), { play() {} });
+    run.start({ ...base, level: index });
+    const arena = run.decks.find(deck => deck.id === 'arena');
+    Object.assign(run.player, { x: 173, y: arena.y, support: arena });
+    advance(run, 62);
+    const quiz = run.quiz;
+    run.answer((quiz.question.options.indexOf(quiz.question.item[2]) + 1) % 3);
+    advance(run, 245);
+    assert.equal(run.boss.hp, level.arena.hp);
+    assert.equal(run.boss.volley.length, 5 + index * 2);
+    assert.ok(run.boss.volley.every(attack => attack.at > run.clock));
+    assert.ok(new Set(run.boss.volley.map(attack => attack.x)).size >= 5);
+    advance(run, 90);
+    assert.equal(run.fails, 1);
+    assert.equal(run.player.y, arena.y);
+    assert.equal(run.learning.review.length, 1);
   }
 });
 
+function climb(run) {
+  const course = run.level.decks;
+  let reached = new Set();
+  for (let i = 0; i < 30 && !run.boss.active; i++) {
+    const p = run.player;
+    const target = course.find(deck => deck.y < p.y - 26);
+    const arena = run.level.arena;
+    const goalX = target ? target.x + target.w / 2 : arena.startX;
+    const top = target?.y ?? arena.y;
+    step(run, { jumpPressed: true, jump: true, right: p.x < goalX });
+    let secondJump = false;
+    for (let tick = 0; tick < 220; tick++) {
+      const airJump = !secondJump && p.jumps === 1 && p.vy > -28 && p.y > top - 43;
+      if (airJump) secondJump = true;
+      step(run, { jumpPressed: airJump, jump: true, right: p.x < goalX - 4, left: p.x > goalX + 4 });
+      if (run.boss.active || (p.grounded && !p.flight)) break;
+    }
+    if (p.support) reached.add(p.support.id);
+  }
+  return reached;
+}
 
-test('upper routes reveal and award hidden coins on all three stages', () => {
-  const starts = [
-    { deck: 'lookout', x: 3026, stops: [3091, 3202], deckY: [53, -11] },
-    { deck: 'hidden', x: 5106, stops: [5186, 5294], deckY: [61, -4] },
-    { deck: 'secret', x: 4601, stops: [4690, 4810], deckY: [58, -8] }
-  ];
-  for (const [level, route] of starts.entries()) {
+test('all three vertical routes can be climbed and cleared through the boss and goal', () => {
+  for (const [level, config] of levels.entries()) {
     const run = new Game(blank(), { play() {} });
     run.start({ ...base, level });
-    const hidden = run.collectibles.filter(coin => coin.hidden);
-    assert.ok(hidden.every(coin => !coin.revealed));
-    if (level === 2) {
-      run.player.x = run.level.switches[0];
-      step(run);
-      assert.ok(run.switchOn);
-    }
-    const deck = run.decks.find(deck => deck.id === route.deck);
-    Object.assign(run.player, { x: route.x, y: deck.y, support: deck });
-    for (const [hop, target] of route.stops.entries()) {
-      step(run, { jumpPressed: true, jump: true, right: true });
-      for (let ticks = 0; ticks < 110; ticks++) {
-        step(run, { jump: true, right: run.player.x < target });
-        if (run.player.grounded) break;
+    // Keep the route test deterministic. Enemy collision is tested separately.
+    run.enemies.forEach(enemy => { enemy.alive = false; });
+    const reached = climb(run);
+    assert.ok(run.boss.active, config.name + ' ' + [...reached]);
+    assert.ok(reached.size >= 7, config.name);
+    assert.ok(run.player.y < FLOOR - 1100);
+    for (let ticks = 0; ticks < 3000 && run.boss.hp; ticks++) {
+      if (run.quiz?.choice === null) {
+        const q = run.quiz.question;
+        run.answer(q.options.indexOf(q.item[2]));
       }
-      assert.ok(run.player.grounded, run.level.name);
-      assert.equal(run.player.y, route.deckY[hop], run.level.name);
+      step(run);
     }
-    assert.ok(run.hiddenCoins >= 2, run.level.name);
-    assert.ok(run.cameraY < -100);
+    assert.equal(run.boss.hp, 0, config.name);
+    for (let ticks = 0; ticks < 360 && run.mode === 'play'; ticks++) step(run, { right: true });
+    assert.equal(run.mode, 'result', config.name);
+    assert.ok(run.progress.records[recordKey(level, 'normal')]);
   }
+});
+
+test('side enemies can be stomped and hidden coins reveal at their elevation', () => {
+  const run = new Game(blank(), { play() {} });
+  run.start(base);
+  const enemy = run.enemies[0];
+  enemy.roam = 0;
+  Object.assign(run.player, { x: enemy.home, y: enemy.y - 38, vy: 210, grounded: false });
+  step(run);
+  assert.equal(enemy.alive, false);
+  assert.ok(run.player.vy < 0);
+  const hidden = run.collectibles.find(coin => coin.hidden);
+  assert.equal(hidden.revealed, false);
+  Object.assign(run.player, { x: hidden.x, y: hidden.y + 28, vy: 0 });
+  run.collect();
+  assert.equal(hidden.revealed, true);
+  assert.equal(run.hiddenCoins, 1);
 });
 
 test('rankings prefer coins then time, with fastest ghost saved separately', () => {

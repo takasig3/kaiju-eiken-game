@@ -46,32 +46,40 @@ export class Game {
     this.particles = [];
     this.trail = [];
     this.afterimage = 0;
-    this.checkpoint = START;
-    this.checkpointIndex = 0;
+    this.checkpoint = { x: START, y: FLOOR, deck: null };
+    this.visitedCheckpoints = new Set();
+    this.usedDevices = new Set();
+    this.boss = { hp: this.level.arena.hp, active: false, next: 0, volley: [], arrow: null };
+    this.quiz = null;
     this.collectibles = [
       ...this.level.coins.map(([x, y]) => ({ x, y, taken: false, revealed: true })),
       ...this.level.hiddenCoins.map(([x, y, needsSwitch]) => ({ x, y, needsSwitch, taken: false, hidden: true, revealed: false }))
     ];
-    this.enemies = this.level.enemies.map(([home, roam, chases]) => ({ home, x: home, roam, chases, alive: true }));
-    this.gates = this.level.study.map(x => ({ x, resolved: false, question: null }));
+    this.enemies = this.level.enemies.map(([home, roam, chases, y]) => ({ home, x: home, y, roam, chases, alive: true }));
     this.switchOn = false;
     this.decks = this.level.decks.map(deck => ({ ...deck, crumble: null }));
     this.samples = [];
     this.sampleAt = 0;
     this.record = this.progress.records[recordKey(settings.level, settings.speed)];
-    this.activeGate = null;
     this.lastResult = null;
     this.respawn();
   }
 
   respawn() {
-    this.player = { x: this.checkpoint, y: FLOOR, vx: 0, vy: 0, facing: 1, grounded: true, support: null,
-      grace: 0, jumps: 0, buffer: 0, cut: false, land: 0, launch: 0, boost: 0, safety: .65, flight: null, gait: 0 };
+    this.player = { x: this.checkpoint.x, y: this.checkpoint.y, vx: 0, vy: 0, facing: 1, grounded: true, support: this.checkpoint.deck,
+      grace: 0, jumps: 0, buffer: 0, cut: false, land: 0, launch: 0, safety: .65, flight: null, gait: 0 };
     this.decks.forEach(deck => { deck.crumble = null; });
-    this.cameraY = 0;
+    this.cameraY = Math.min(0, this.player.y - 230);
     this.combo = 0;
     this.comboTime = 0;
-    this.camera = clamp(this.player.x - this.view * .38, 0, Math.max(0, this.level.length - this.view));
+    this.camera = this.horizontalView();
+  }
+
+  horizontalView() {
+    if (this.view >= this.level.length) return (this.level.length - this.view) / 2;
+    const p = this.player;
+    const focus = this.boss.active ? p.x * .68 + this.level.arena.bossX * .32 : p.x - p.vx * .24;
+    return clamp(focus - this.view * .46, 0, this.level.length - this.view);
   }
 
   flash(text, color = "#fff4c8") {
@@ -100,6 +108,11 @@ export class Game {
     this.flash("もう一度！", "#ffd28c");
     this.sparks(this.player.x, Math.min(this.player.y, FLOOR), "#ffd09c", 18);
     this.time += 2;
+    if (this.boss.active) {
+      this.boss.volley = [];
+      this.boss.next = this.clock + 1;
+      this.quiz = null;
+    }
     this.respawn();
   }
 
@@ -113,7 +126,7 @@ export class Game {
   }
 
   onGround(x) {
-    return !this.level.gaps.some(([from, to]) => x > from && x < to);
+    return x >= 22 && x <= this.level.length - 22;
   }
 
   jump(air = false) {
@@ -136,15 +149,15 @@ export class Game {
     p.safety = Math.max(0, p.safety - dt);
     p.land = Math.max(0, p.land - dt);
     p.launch = Math.max(0, p.launch - dt);
-    p.boost = Math.max(0, p.boost - dt);
     if (p.flight) {
       const trip = p.flight;
       const part = clamp((this.clock - trip.time) / trip.duration, 0, 1);
       p.x = trip.from + (trip.to - trip.from) * part;
-      p.y = FLOOR - Math.sin(part * Math.PI) * trip.height;
+      p.y = trip.fromY + (trip.target.y - trip.fromY) * part - Math.sin(part * Math.PI) * 66;
       if (part === 1) {
         p.flight = null;
         p.grounded = true;
+        p.support = trip.target;
         p.jumps = 0;
         p.land = .16;
       }
@@ -163,7 +176,7 @@ export class Game {
 
     const direction = Number(input.right) - Number(input.left);
     if (direction) p.facing = direction;
-    const cruise = p.boost > 0 || input.dash ? DASH : MOVE;
+    const cruise = input.dash ? DASH : MOVE;
     const speed = direction * cruise * this.tuning.speed;
     p.vx += clamp(speed - p.vx, -dt * (direction ? 2350 : 3400), dt * (direction ? 2350 : 3400));
 
@@ -176,7 +189,10 @@ export class Game {
       if (p.support.kind === "slide") p.x += dt * 88;
     }
     const foot = p.y;
-    p.x = clamp(p.x + p.vx * dt, 23, this.level.length - 28);
+    const arena = this.level.arena;
+    const left = this.boss.active ? arena.x + 12 : 23;
+    const right = this.boss.active ? arena.x + arena.w - 12 : this.level.length - 28;
+    p.x = clamp(p.x + p.vx * dt, left, right);
     p.vy += dt * (p.vy < 0 ? 1080 : 1420);
     p.y += p.vy * dt;
     const wasGrounded = p.grounded;
@@ -236,7 +252,7 @@ export class Game {
       stomp();
       return false;
     }
-    if (!p.safety && !p.boost) {
+    if (!p.safety) {
       this.fail();
       return true;
     }
@@ -247,16 +263,16 @@ export class Game {
     const p = this.player;
     for (const enemy of this.enemies) {
       if (!enemy.alive) continue;
-      if (enemy.chases && Math.abs(enemy.x - p.x) < 245) {
+      if (enemy.chases && Math.abs(enemy.y - p.y) < 55 && Math.abs(enemy.x - p.x) < 245) {
         enemy.x = clamp(enemy.x + Math.sign(p.x - enemy.x) * dt * 102 * this.tuning.patrol,
           enemy.home - enemy.roam, enemy.home + enemy.roam);
       } else {
         enemy.x = enemy.home + Math.sin(this.clock * this.tuning.patrol * 1.6 + enemy.home) * enemy.roam;
       }
-      if (this.encounter(previous, enemy.x, FLOOR, 32, 37, () => {
+      if (this.encounter(previous, enemy.x, enemy.y, 32, 37, () => {
         enemy.alive = false;
         this.award("stomp");
-        this.sparks(enemy.x, FLOOR - 25, "#ffbd89", 23, 150);
+        this.sparks(enemy.x, enemy.y - 25, "#ffbd89", 23, 150);
         this.flash("ナイス踏みつけ！");
       })) return true;
     }
@@ -291,62 +307,107 @@ export class Game {
     }
   }
 
-  devices(previous) {
+  devices() {
     const p = this.player;
-    if (this.tuning.checkpoints) {
-      const next = this.level.checkpoints[this.checkpointIndex];
-      if (next !== undefined && p.grounded && this.onGround(p.x) && p.x >= next) {
-        this.checkpointIndex++;
-        this.checkpoint = p.x;
-        this.flash("チェックポイント");
-        this.sound.play("flag");
-      }
+    if (!p.grounded || p.flight) return;
+    const deck = p.support;
+    if (deck && this.tuning.checkpoints && this.level.checkpoints.includes(deck.id)
+        && !this.visitedCheckpoints.has(deck.id) && deck.y < this.checkpoint.y) {
+      this.visitedCheckpoints.add(deck.id);
+      this.checkpoint = { x: deck.x + deck.w / 2, y: deck.y, deck };
+      this.flash("チェックポイント");
+      this.sound.play("flag");
     }
-    if (p.flight) return;
-    if (!this.switchOn && this.level.switches?.some(x => Math.abs(x - p.x) < 17 && p.grounded && this.onGround(p.x) && p.y === FLOOR)) {
+    const nearby = device => Math.abs(device.x - p.x) < 16 && Math.abs(device.y - p.y) < 3;
+    if (!this.switchOn && this.level.switches?.some(nearby)) {
       this.switchOn = true;
       this.flash("隠し足場がひらいた！");
       this.sound.play("flag");
     }
-    const cannon = this.level.cannons?.find(device => previous.x < device.x && p.x >= device.x && p.y >= FLOOR - 36);
+    const cannon = this.level.cannons?.find(device => !this.usedDevices.has(device) && nearby(device));
+    const warp = this.level.warps?.find(device => !this.usedDevices.has(device) && nearby(device));
+    const device = cannon || warp;
+    if (!device) return;
+    this.usedDevices.add(device);
+    const target = this.decks.find(item => item.id === device.target);
     if (cannon) {
-      p.flight = { from: p.x, to: cannon.to, time: this.clock, duration: 1.25, height: 243 };
+      p.flight = { from: p.x, fromY: p.y, to: device.toX, target, time: this.clock, duration: .98 };
+      p.grounded = false;
       p.buffer = 0;
       this.flash("大砲でひとっ飛び！");
       this.sound.play("spring");
-    }
-    const warp = this.level.warps?.find(device => previous.x < device.x && p.x >= device.x);
-    if (warp) {
-      p.x = warp.to;
-      p.y = FLOOR;
-      p.vy = 0;
+    } else {
+      Object.assign(p, { x: warp.toX, y: target.y, support: target, vx: 0, vy: 0 });
       this.sparks(p.x, p.y - 28, "#af9af7", 25, 160);
-      this.camera = Math.max(0, p.x - this.view * .38);
       this.flash("ワープ！");
       this.sound.play("portal");
     }
   }
 
-  study(previous) {
-    const p = this.player;
-    const gate = this.gates.find(item => !item.resolved && item.x >= p.x - 10 && item.x - p.x < 490);
-    this.activeGate = gate ?? null;
-    if (!gate) return;
-    gate.question ??= this.learning.next();
-    if (previous.x >= gate.x || p.x < gate.x) return;
-    gate.resolved = true;
-    this.activeGate = null;
-    const high = p.y < FLOOR - 51;
-    const result = this.learning.answer(gate.question, high ? 0 : 1);
+  askBoss() {
+    this.quiz = { question: this.learning.next(), freeze: 2, choice: null };
+    this.queuedJump = false;
+  }
+
+  answer(index) {
+    if (this.mode !== "play" || !this.quiz || this.quiz.choice !== null
+        || !Number.isInteger(index) || index < 0 || index >= this.quiz.question.options.length) return;
+    this.quiz.choice = index;
+    if (this.quiz.freeze <= 0) this.gradeBoss();
+  }
+
+  gradeBoss() {
+    const { question, choice } = this.quiz;
+    const result = this.learning.answer(question, choice);
+    const arena = this.level.arena;
+    this.quiz = null;
     if (result.correct) {
-      p.boost = 2.15 + Math.min(3, this.learning.streak) * .4;
+      this.boss.arrow = { x: this.player.x, y: this.player.y - 31, age: 0 };
       this.award("good");
-      this.sparks(p.x, p.y - 28, "#a9f5e9", 21, 132);
-      this.flash(this.learning.streak > 1 ? "正解 " + this.learning.streak + "連続！" : "正解！ スター加速", "#a9f5e9");
+      this.flash("正解！ 光の矢が飛ぶ", "#a9f5e9");
     } else {
       this.sound.play("bad");
-      this.flash("正解は「" + result.answer + "」", "#fff0be");
+      this.flash("正解は「" + result.answer + "」。光る床から離れよう！", "#ffe2b2");
+      this.boss.volley = Array.from({ length: arena.attacks }, (_, i) => {
+        const offset = i === 0 ? 0 : Math.ceil(i / 2) * 52 * (i % 2 ? -1 : 1);
+        const width = arena.w - 46;
+        const position = this.player.x - arena.x - 23 + offset;
+        return { x: arena.x + 23 + ((position % width + width) % width), at: this.clock + .62 + i * .19 };
+      });
+      this.boss.next = this.boss.volley.at(-1).at + .8;
     }
+  }
+
+  bossBattle(dt) {
+    const boss = this.boss;
+    const p = this.player;
+    const arena = this.level.arena;
+    if (!boss.active && p.grounded && p.support?.id === "arena") {
+      boss.active = true;
+      boss.next = this.clock + .35;
+      this.checkpoint = { x: arena.startX, y: arena.y, deck: p.support };
+      this.flash(arena.name);
+    }
+    if (!boss.active || !boss.hp) return;
+    if (boss.arrow) {
+      boss.arrow.age += dt;
+      if (boss.arrow.age < .42) return;
+      boss.arrow = null;
+      boss.hp--;
+      boss.next = this.clock + .85;
+      this.sparks(arena.bossX, arena.y - 60, arena.color, 36, 175);
+      this.sound.play(boss.hp ? "stomp" : "clear");
+      this.flash(boss.hp ? "ボスにヒット！" : "ボス撃破！ ゴールへ！");
+      return;
+    }
+
+    boss.volley = boss.volley.filter(attack => this.clock < attack.at + .27);
+    if (!p.safety && p.y > arena.y - 102 && boss.volley.some(attack =>
+      this.clock >= attack.at && Math.abs(attack.x - p.x) < 23)) {
+      this.fail();
+      return true;
+    }
+    if (!this.quiz && this.clock >= boss.next) this.askBoss();
   }
 
   finish() {
@@ -407,25 +468,32 @@ export class Game {
     if (p.grounded) p.gait += Math.abs(p.x - preceding.x);
     if (p.y > FLOOR + 48) return this.fail();
     if (this.opponents(preceding, dt)) return;
-    this.devices(preceding);
+    this.devices();
     this.collect();
-    this.study(preceding);
+    if (this.bossBattle(dt)) return;
     while (this.time >= this.sampleAt && this.samples.length < 1000) {
       this.samples.push([Math.round(p.x), Math.round(p.y), p.facing]);
       this.sampleAt += 1 / 6;
     }
-    const target = clamp(p.x - this.view * .42 - p.vx * .30, 0, Math.max(0, this.level.length - this.view));
+    const target = this.horizontalView();
     this.camera += (target - this.camera) * Math.min(1, dt * 8.5);
-    const verticalTarget = clamp(p.y - 145, -315, 0);
+    const verticalTarget = clamp(p.y - 230 + Math.min(0, p.vy) * .08, this.level.arena.y - 325, 0);
     this.cameraY += (verticalTarget - this.cameraY) * Math.min(1, dt * 7);
-    if (p.x >= this.level.length - 80 && p.y >= FLOOR - 88) this.finish();
+    if (this.boss.active && !this.boss.hp && p.x >= this.level.arena.exitX && p.grounded && p.support?.id === "arena") this.finish();
   }
 
   tick(input, seconds) {
     if (this.mode !== "play") return;
+    if (this.quiz?.freeze > 0) {
+      this.quiz.freeze = Math.max(0, this.quiz.freeze - seconds);
+      this.queuedJump = false;
+      this.accumulator = 0;
+      if (!this.quiz.freeze && this.quiz.choice !== null) this.gradeBoss();
+      return;
+    }
     if (input.jumpPressed) this.queuedJump = true;
     this.accumulator += Math.min(seconds, .05);
-    while (this.accumulator >= STEP && this.mode === "play") {
+    while (this.accumulator >= STEP && this.mode === "play" && !(this.quiz?.freeze > 0)) {
       this.step({ ...input, jumpPressed: this.queuedJump }, STEP);
       this.accumulator -= STEP;
       this.queuedJump = false;

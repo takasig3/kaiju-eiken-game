@@ -45,13 +45,14 @@ canvas{width:100%;height:clamp(250px,41vw,475px);display:block}
 .stars{color:var(--gold);font-size:28px;letter-spacing:4px}
 .result-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:8px}
 .compact{max-width:470px}
-.study-card{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:min(96%,660px);background:#203544f2;border:1px solid #b2bbdc;border-radius:11px;padding:7px 10px;box-shadow:0 6px 20px #11203650;text-align:center}
-.study-card.lower{top:auto;bottom:8px}
-.study-card.lower:not([hidden])~.toast{bottom:75px}
-.study-card p{margin:0 0 5px;font-size:clamp(12px,2.15vw,17px);font-weight:760;line-height:1.2}
-.study-choices{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.study-choices span{background:#6a53ab;border-radius:7px;padding:3px 5px;font-size:clamp(11px,1.9vw,15px);font-weight:710;overflow-wrap:anywhere}
-.study-choices span+span{background:#216f67}
+.boss-status{position:absolute;z-index:1;top:8px;left:50%;transform:translateX(-50%);width:min(76%,310px);padding:6px 9px;border:1px solid #ca9bed;border-radius:12px;background:#252e4ee8;font-size:13px;font-weight:760;text-align:center;pointer-events:none}
+.boss-status progress{display:block;width:100%;height:9px;margin:4px 0 0;accent-color:#ffbd81}
+.study-card{position:absolute;z-index:2;bottom:8px;left:50%;transform:translateX(-50%);width:min(96%,570px);background:#203544f7;border:1px solid #b2bbdc;border-radius:13px;padding:8px 10px;box-shadow:0 6px 20px #11203660;text-align:center}
+.study-card p{margin:0 0 7px;font-size:clamp(13px,2.55vw,18px);font-weight:770;line-height:1.3}
+.study-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.study-choices button{min-height:49px;background:#52639a;border-color:#899bd4;border-radius:8px;padding:5px;overflow-wrap:anywhere}
+.study-choices button.chosen{background:#f9d58a;border-color:#f9d58a;color:#34243c;opacity:1}
+.study-time{display:block;min-height:17px;margin-top:5px;color:#bdf0e5;font-size:11px;font-weight:730}
 .toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;margin:0;padding:5px 12px;border-radius:20px;background:#162735e6;font-size:13px;font-weight:790;text-align:center;pointer-events:none}
 .hint{margin:0;padding:7px 13px;text-align:center;font-size:12px;color:var(--muted);background:#19343f;min-height:30px;line-height:1.3}
 .controls{padding:8px 12px 9px;background:#1b303a}
@@ -67,7 +68,8 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
 @media(pointer:coarse){kbd{display:none}}
 @media(max-width:680px){
   .page{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
-  canvas{height:clamp(278px,49vw,340px)}
+  h1{font-size:clamp(19px,6vw,29px)}
+  canvas{height:clamp(230px,calc(100dvh - 214px),650px)}
   .card{padding:8px 10px}
   .menu-grid select,.menu-grid .ghost{min-height:32px}
   .page-header{margin-bottom:8px}
@@ -80,6 +82,10 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
   .controls kbd{display:none}
   .route li{padding:4px;font-size:10px}
   .route img{width:25px;height:25px}
+}
+@media(max-width:360px) and (orientation:portrait){
+  canvas{height:clamp(214px,calc(100dvh - 240px),475px)}
+  .hint{font-size:11px;padding:5px 6px}
 }
 @media(orientation:landscape) and (max-height:520px){
   .page{padding:1px max(7px,env(safe-area-inset-right)) 1px max(7px,env(safe-area-inset-left))}
@@ -100,4 +106,5 @@ kbd{font:700 10px system-ui;margin-left:5px;opacity:.84}
   #menu-detail{display:none}
   .card p{margin:2px 0}
   #start{min-height:44px}
+  .study-choices button{min-height:44px}
 }

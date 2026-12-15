@@ -14,7 +14,10 @@ function asset(name) {
   }
   return assets.get(name);
 }
-for (const level of levels) asset(level.scenery);
+for (const level of levels) {
+  asset(level.scenery);
+  asset(level.arena.asset);
+}
 for (const character of characters) if (character.asset) asset(character.asset);
 for (const animation of Object.values(quadrupedAnimations)) asset(animation.sheet);
 
@@ -122,34 +125,26 @@ export class Renderer {
 
   ground(game) {
     const c = this.ctx;
-    const { camera, level } = game;
-    const [edge, mid, deep, gold, light] = level.palette;
+    const { length, palette } = game.level;
+    const [edge, mid, deep, gold, light] = palette;
     const fill = c.createLinearGradient(0, FLOOR, 0, HEIGHT);
     fill.addColorStop(0, mid);
     fill.addColorStop(1, deep);
-    const pit = c.createLinearGradient(0, FLOOR, 0, HEIGHT);
-    pit.addColorStop(0, "#1c385421");
-    pit.addColorStop(1, "#181d31ed");
-    c.fillStyle = pit;
-    for (const [from, to] of level.gaps) {
-      if (to >= camera && from <= camera + this.width) c.fillRect(from, FLOOR, to - from, HEIGHT - FLOOR);
+    c.fillStyle = fill;
+    c.fillRect(0, FLOOR, length, HEIGHT - FLOOR);
+    this.line(0, FLOOR + 4, length, FLOOR + 4, edge, 8);
+    this.line(0, FLOOR + 1, length, FLOOR + 1, light);
+    for (let x = 19; x < length; x += 25) {
+      this.oval(x, FLOOR + 19 + x % 27, 5, 2, "#1e344251");
+      if (x % 3 === 0) this.oval(x, FLOOR - 3, 3, 4, gold);
     }
-    const spans = [0, ...level.gaps.flat(), level.length];
-    for (let i = 0; i < spans.length; i += 2) {
-      const from = spans[i], to = spans[i + 1];
-      if (to < camera || from > camera + this.width) continue;
-      c.fillStyle = fill;
-      c.fillRect(from, FLOOR, to - from, HEIGHT - FLOOR);
-      c.fillStyle = edge;
-      c.fillRect(from, FLOOR, to - from, 8);
-      c.fillStyle = light;
-      c.fillRect(from, FLOOR, to - from, 2);
-      this.poly([[from, FLOOR + 8], [from + 16, FLOOR + 24], [from + 11, HEIGHT], [from, HEIGHT]], deep);
-      this.poly([[to, FLOOR + 8], [to - 14, FLOOR + 25], [to - 9, HEIGHT], [to, HEIGHT]], deep);
-      for (let x = Math.max(from + 16, Math.ceil(camera / 31) * 31); x < Math.min(to - 10, camera + this.width); x += 31) {
-        const y = FLOOR + 18 + (Math.round(x * 7) % 29);
-        this.oval(x, y, 5, 2, "#1e344251");
-        if (Math.round(x) % 4 === 0) this.oval(x + 7, FLOOR - 3, 3, 4, gold);
+
+    const top = Math.floor(game.cameraY / 98) * 98;
+    for (let y = top; y < game.cameraY + HEIGHT && y < FLOOR - 60; y += 98) {
+      for (const x of [25, length - 25]) {
+        this.line(x, y - 50, x, y + 50, "#d8edd148", 2);
+        this.star(x, y - 4, 8, "#fff5c26d");
+        this.label("↑", x, y + 16, "#eff9f3c0", 15);
       }
     }
   }
@@ -160,7 +155,8 @@ export class Renderer {
       if (!game.available(deck)) continue;
       const { x, y } = deckPosition(deck, game.clock);
       const w = deck.w, rise = deck.rise ?? 0;
-      if (x + w < game.camera - 12 || x > game.camera + this.width + 12) continue;
+      if (x + w < game.camera - 12 || x > game.camera + this.width + 12
+          || y + 90 < game.cameraY || y > game.cameraY + HEIGHT + 40) continue;
       const special = ["move", "orbit", "belt"].includes(deck.kind);
       const crumbling = deck.crumble !== null;
       if (deck.kind === "orbit") {
@@ -226,13 +222,13 @@ export class Renderer {
 
   stageProps(game) {
     const c = this.ctx;
-    const p = game.player;
     const { level } = game;
-    for (const x of level.checkpoints) {
-      if (x < game.camera - 40 || x > game.camera + this.width + 40) continue;
-      this.line(x, FLOOR, x, FLOOR - 66, "#4a5269", 4);
-      this.poly([[x + 2, FLOOR - 67], [x + 34, FLOOR - 61], [x + 2, FLOOR - 48]], x <= game.checkpoint ? "#a6f3ce" : "#f6d992");
-      this.star(x + 11, FLOOR - 58, 4, "#fff7d6");
+    for (const id of level.checkpoints) {
+      const deck = game.decks.find(item => item.id === id);
+      const x = deck.x + deck.w * .78, y = deck.y;
+      this.line(x, y, x, y - 42, "#4a5269", 4);
+      this.poly([[x + 2, y - 45], [x + 28, y - 38], [x + 2, y - 29]], game.visitedCheckpoints.has(id) ? "#a6f3ce" : "#f6d992");
+      this.star(x + 10, y - 37, 4, "#fff7d6");
     }
     for (const x of level.springs) {
       this.oval(x, FLOOR, 26, 6, "#2a43638a");
@@ -241,72 +237,102 @@ export class Renderer {
       this.star(x, FLOOR - 13, 7, "#f9ffd9");
     }
     for (const cannon of level.cannons ?? []) {
-      this.oval(cannon.x, FLOOR - 2, 35, 7, "#35577380");
+      this.oval(cannon.x, cannon.y - 2, 35, 7, "#35577380");
       c.save();
-      c.translate(cannon.x, FLOOR - 24);
+      c.translate(cannon.x, cannon.y - 24);
       c.rotate(-.6);
       this.box(-28, -17, 62, 35, 10, "#31506a");
       this.box(12, -21, 17, 43, 5, "#f7c991");
       this.oval(31, 0, 6, 16, "#304362");
       c.restore();
-      this.star(cannon.x, FLOOR - 32, 10, "#ffe3a7");
+      this.star(cannon.x, cannon.y - 32, 10, "#ffe3a7");
     }
     for (const warp of level.warps ?? []) {
-      this.oval(warp.x, FLOOR - 42, 23, 44, "#cdb1ff");
-      this.oval(warp.x, FLOOR - 42, 16, 36, "#6355a2");
-      this.star(warp.x, FLOOR - 42, 16, "#fff4cb");
+      this.oval(warp.x, warp.y - 42, 23, 44, "#cdb1ff");
+      this.oval(warp.x, warp.y - 42, 16, 36, "#6355a2");
+      this.star(warp.x, warp.y - 42, 16, "#fff4cb");
     }
-    for (const x of level.switches ?? []) {
-      this.box(x - 18, FLOOR - 7, 36, 7, 3, "#324664");
-      this.oval(x, FLOOR - 8, 16, 5, game.switchOn ? "#91e6a5" : "#ff9f8e");
+    for (const { x, y } of level.switches ?? []) {
+      this.box(x - 18, y - 7, 36, 7, 3, "#324664");
+      this.oval(x, y - 8, 16, 5, game.switchOn ? "#91e6a5" : "#ff9f8e");
     }
-    const end = level.length - 80;
-    this.box(end - 24, FLOOR - 84, 48, 86, 23, "#404971");
-    this.box(end - 18, FLOOR - 78, 36, 79, 17, "#a2e9ca");
-    this.star(end, FLOOR - 52, 17, "#fff2ab");
-    this.label("GOAL", end, FLOOR - 27, "#254651", 11);
-    for (const gate of game.gates) {
-      if (gate.resolved || gate.x < game.camera - 30 || gate.x > game.camera + this.width + 25) continue;
-      this.box(gate.x - 11, FLOOR - 166, 22, 165, 6, "#3e486a93");
-      for (const [i, y, fill] of [[0, FLOOR - 116, "#7765b9"], [1, FLOOR - 32, "#207d76"]]) {
-        this.box(gate.x - 26, y - 15, 52, 30, 11, fill);
-        this.label(i === 0 ? "↑ ①" : "→ ②", gate.x, y + 1, "#fff5d9");
-      }
-      if (gate === game.activeGate) this.star(gate.x, FLOOR - 184, 10, "#ffdfa4");
-    }
-    const show = x => x >= game.camera - 55 && x <= game.camera + this.width + 55;
+    this.bossScene(game);
+    const show = (x, y) => x >= game.camera - 55 && x <= game.camera + this.width + 55
+      && y >= game.cameraY - 55 && y <= game.cameraY + HEIGHT + 55;
     for (const coin of game.collectibles) {
-      if (coin.taken || !coin.revealed || !show(coin.x)) continue;
+      if (coin.taken || !coin.revealed || !show(coin.x, coin.y)) continue;
       const rx = reduced ? 8 : 6 + 3 * Math.abs(Math.cos(game.clock * 5 + coin.x * .03));
       this.oval(coin.x, coin.y, rx + 2.4, 12, "#916347");
       this.oval(coin.x, coin.y - 1, rx, 9.5, coin.hidden ? "#9cebd8" : "#ffcf65");
       this.star(coin.x, coin.y - 1, Math.min(rx - 1, 6), coin.hidden ? "#effffe" : "#fff5bd");
     }
     const [x, y] = level.relic;
-    if (!game.relic && show(x) && level.hiddenRelic && !game.switchOn) {
+    if (!game.relic && show(x, y) && level.hiddenRelic && !game.switchOn) {
       this.box(x - 17, y - 15, 34, 42, 12, "#544372a9");
       this.star(x, y + 4, 13, "#c1a8e4");
-    } else if (!game.relic && show(x)) {
+    } else if (!game.relic && show(x, y)) {
       this.oval(x, y, 19, 17, "#d9ffe681");
       this.star(x, y + (reduced ? 0 : Math.sin(game.clock * 3) * 4), 13, "#a7ffe7");
     }
     for (const enemy of game.enemies) {
-      if (!enemy.alive || !show(enemy.x)) continue;
-      const x = enemy.x;
-      this.oval(x, FLOOR, 24, 6, "#2542547a");
-      this.oval(x, FLOOR - 20, 26, 19, enemy.chases ? "#8b78be" : "#db7958");
-      this.oval(x, FLOOR - 23, 20, 16, enemy.chases ? "#b99dec" : "#ffaf76");
-      this.oval(x - 8, FLOOR - 25, 3, 5, "#443550");
-      this.oval(x + 7, FLOOR - 25, 3, 5, "#443550");
-      this.star(x, FLOOR - 12, 5, "#fff0ca");
+      if (!enemy.alive || !show(enemy.x, enemy.y)) continue;
+      const { x, y } = enemy;
+      this.oval(x, y, 24, 6, "#2542547a");
+      this.oval(x, y - 20, 26, 19, enemy.chases ? "#8b78be" : "#db7958");
+      this.oval(x, y - 23, 20, 16, enemy.chases ? "#b99dec" : "#ffaf76");
+      this.oval(x - 8, y - 25, 3, 5, "#443550");
+      this.oval(x + 7, y - 25, 3, 5, "#443550");
+      this.star(x, y - 12, 5, "#fff0ca");
     }
-    if (game.mode !== "menu" && !reduced && p.boost > 0) this.star(p.x - 21 * p.facing, p.y - 29, 10, "#d9fce8");
+  }
+
+  bossScene(game) {
+    const c = this.ctx;
+    const arena = game.level.arena;
+    const boss = game.boss;
+    const { y, bossX, exitX, color } = arena;
+    if (y < game.cameraY - 100 || y > game.cameraY + HEIGHT + 145) return;
+    this.box(exitX - 18, y - 74, 36, 75, 15, "#35496d");
+    this.box(exitX - 13, y - 67, 26, 66, 12, boss.hp ? "#68758e" : "#aff8d5");
+    this.label("GOAL", exitX, y - 24, boss.hp ? "#e5e1eb" : "#224957", 9);
+    if (!boss.hp) return;
+    this.oval(bossX, y + 1, 48, 7, "#1d244463");
+    this.oval(bossX, y - 53, 59, 60, "#ffffff27");
+    const sprite = asset(arena.asset);
+    if (sprite.naturalWidth) c.drawImage(sprite, bossX - 58, y - 120, 116, 122);
+    for (const attack of boss.volley) {
+      if (game.clock < attack.at - .55) continue;
+      if (game.clock < attack.at) {
+        this.box(attack.x - 19, y - 7, 38, 7, 3, "#ff9b67");
+        this.label("!", attack.x, y - 20, "#ffddad", 18);
+      } else {
+        this.box(attack.x - 17, y - 107, 34, 109, 14, "#fa785bc4");
+        this.box(attack.x - 7, y - 112, 14, 113, 6, "#fff4a6");
+        this.star(attack.x, y - 101, 13, "#fff8d9");
+      }
+    }
+    const arrow = boss.arrow;
+    if (arrow) {
+      const part = arrow.age / .42;
+      const x = arrow.x + (bossX - arrow.x) * part;
+      const tipY = arrow.y + (y - 61 - arrow.y) * part - Math.sin(part * Math.PI) * 24;
+      const direction = bossX < arrow.x ? -1 : 1;
+      this.line(x - direction * 48, tipY + 3, x, tipY, "#85f0ec9e", 9);
+      this.line(x - direction * 25, tipY, x, tipY, "#fff5be", 4);
+      this.poly([[x + direction * 9, tipY], [x - direction * 6, tipY - 7],
+        [x - direction * 6, tipY + 7]], color);
+      this.star(x - direction * 19, tipY, 6, "#f2ffff");
+    }
   }
 
   draw(game, frame, menuCharacter) {
     const c = this.ctx;
-    const { camera, player: p } = game;
     game.view = this.width;
+    if (game.mode === "menu") {
+      game.camera = Math.min(0, (game.level.length - this.width) / 2);
+      game.cameraY = 0;
+    }
+    const { camera, player: p } = game;
     this.background(game);
     c.save();
     c.translate(-camera, game.mode === "menu" ? 0 : -game.cameraY);
@@ -321,8 +347,8 @@ export class Renderer {
     }
     const style = styles[game.settings.style];
     const inMenu = game.mode === "menu";
-    const displayX = inMenu ? camera + this.width * .15 : p.x;
-    if (inMenu || game.onGround(displayX)) this.oval(displayX, FLOOR + 3, 18, 4, "#314b5962");
+    const displayX = inMenu ? Math.max(32, camera + this.width * .21) : p.x;
+    if (inMenu || p.grounded) this.oval(displayX, (inMenu ? FLOOR : p.y) + 3, 18, 4, "#314b5962");
     if (!reduced) {
       for (const echo of game.trail) {
         c.globalAlpha = echo.life * 2.3;

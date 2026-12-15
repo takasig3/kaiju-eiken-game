@@ -11,6 +11,7 @@ const game = new Game(progress, sound);
 const canvas = byId("field");
 const renderer = new Renderer(canvas);
 const controls = [...document.querySelectorAll("[data-input]")];
+const answers = [...document.querySelectorAll("[data-answer]")];
 const keyMap = new Map([
   ["ArrowLeft", "left"], ["KeyA", "left"], ["ArrowRight", "right"], ["KeyD", "right"],
   ["Space", "jump"], ["ArrowUp", "jump"], ["KeyW", "jump"],
@@ -24,7 +25,8 @@ let jumpPressed = false;
 let lastFrame = 0;
 let hudStamp = "";
 let shownMode = "";
-let displayedGate = null;
+let displayedQuiz = null;
+let displayedStudyTime = "";
 let displayedMessage = null;
 let menuCharacter = startingCharacter;
 
@@ -68,7 +70,7 @@ const route = levels.map((level, i) => {
   const item = document.createElement("li");
   const portrait = document.createElement("img");
   portrait.alt = "";
-  portrait.src = new URL("../assets/" + characters[level.portrait].asset, import.meta.url).href;
+  portrait.src = new URL("../assets/" + level.arena.asset, import.meta.url).href;
   item.append(portrait, level.name);
   if (!i) item.setAttribute("aria-current", "step");
   return item;
@@ -109,7 +111,9 @@ function showMode() {
   byId("result").hidden = game.mode !== "result";
   byId("study").hidden = true;
   byId("toast").hidden = true;
-  displayedGate = null;
+  displayedQuiz = null;
+  displayedStudyTime = "";
+  byId("boss-status").hidden = true;
   displayedMessage = null;
   byId("pause").disabled = game.mode !== "play";
   for (const control of controls) control.disabled = game.mode !== "play";
@@ -155,11 +159,21 @@ byId("sound").onclick = async event => {
   button.setAttribute("aria-pressed", String(await sound.toggle()));
 };
 
+for (const [index, button] of answers.entries()) {
+  button.onclick = () => game.answer(index);
+}
+
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.code === "Escape") {
     if (game.mode === "play") pause();
     else if (game.mode === "pause") resume();
+    return;
+  }
+  const number = /^(?:Digit|Numpad)([1-3])$/.exec(event.code);
+  if (game.mode === "play" && game.quiz && number) {
+    event.preventDefault();
+    if (!event.repeat) game.answer(Number(number[1]) - 1);
     return;
   }
   const action = keyMap.get(event.code);
@@ -216,16 +230,42 @@ function updatePresentation() {
       else item.removeAttribute("aria-current");
     });
   }
-  const gate = game.mode === "play" ? game.activeGate : null;
-  if (gate) byId("study").classList.toggle("lower", game.cameraY < -60);
-  if (gate !== displayedGate) {
-    displayedGate = gate;
-    byId("study").hidden = !gate;
-    if (gate) {
-      byId("study-prompt").textContent = gate.question.prompt;
-      byId("study-high").textContent = "↑ ① " + gate.question.options[0];
-      byId("study-low").textContent = "→ ② " + gate.question.options[1];
+  const arena = game.level.arena;
+  const boss = game.boss;
+  const showBoss = game.mode === "play" && boss.active && boss.hp > 0;
+  byId("boss-status").hidden = !showBoss;
+  if (showBoss) {
+    const health = byId("boss-health");
+    if (health.value !== boss.hp || health.max !== arena.hp) {
+      health.max = arena.hp;
+      health.value = boss.hp;
+      byId("boss-name").textContent = arena.name + "　" + boss.hp + "/" + arena.hp;
     }
+  }
+  const quiz = game.mode === "play" ? game.quiz : null;
+  if (quiz !== displayedQuiz) {
+    if (quiz) {
+      clearInput();
+      byId("study-prompt").textContent = quiz.question.prompt;
+      answers.forEach((button, i) => { button.textContent = (i + 1) + ". " + quiz.question.options[i]; });
+    } else if (displayedQuiz) {
+      canvas.focus({ preventScroll: true });
+    }
+    displayedQuiz = quiz;
+    byId("study").hidden = !quiz;
+  }
+  if (quiz) {
+    const time = quiz.freeze > 0
+      ? "時間停止　あと" + Math.ceil(quiz.freeze) + "秒"
+      : "正しい選択肢をタップ";
+    if (time !== displayedStudyTime) {
+      byId("study-time").textContent = time;
+      displayedStudyTime = time;
+    }
+    answers.forEach((button, index) => {
+      button.disabled = quiz.choice !== null;
+      button.classList.toggle("chosen", quiz.choice === index);
+    });
   }
   const message = game.mode === "play" && game.message?.until > game.clock ? game.message : null;
   if (message !== displayedMessage) {

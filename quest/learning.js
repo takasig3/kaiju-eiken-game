@@ -1,5 +1,7 @@
 import { questionBank } from "./questions.js";
 
+const questionsByPrompt = new Map(questionBank.flat().map(item => [item[0], item]));
+
 function shuffle(items) {
   const deck = [...items];
   for (let i = deck.length - 1; i > 0; i--) {
@@ -13,7 +15,10 @@ export class Learning {
   constructor(level, review = []) {
     this.pool = questionBank[level];
     this.deck = shuffle(this.pool);
-    this.review = Array.isArray(review) ? [...review] : [];
+    this.review = Array.isArray(review) ? review.flatMap(entry => {
+      const item = questionsByPrompt.get(entry?.item?.[0]);
+      return item ? [{ item, after: Math.max(0, Number(entry.after) || 0) }] : [];
+    }) : [];
     this.seen = 0;
     this.correct = 0;
     this.streak = 0;
