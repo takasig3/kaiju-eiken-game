@@ -260,10 +260,11 @@ export class Renderer {
       this.box(x - 18, FLOOR - 7, 36, 7, 3, "#324664");
       this.oval(x, FLOOR - 8, 16, 5, game.switchOn ? "#91e6a5" : "#ff9f8e");
     }
-    const end = level.length - 76;
+    const end = level.length - 80;
     this.box(end - 24, FLOOR - 84, 48, 86, 23, "#404971");
-    this.box(end - 18, FLOOR - 78, 36, 79, 17, game.boss.health ? "#7b7293" : "#a2e9ca");
-    this.star(end, FLOOR - 52, 17, game.boss.health ? "#bcc3cc" : "#fff2ab");
+    this.box(end - 18, FLOOR - 78, 36, 79, 17, "#a2e9ca");
+    this.star(end, FLOOR - 52, 17, "#fff2ab");
+    this.label("GOAL", end, FLOOR - 27, "#254651", 11);
     for (const gate of game.gates) {
       if (gate.resolved || gate.x < game.camera - 30 || gate.x > game.camera + this.width + 25) continue;
       this.box(gate.x - 11, FLOOR - 166, 22, 165, 6, "#3e486a93");
@@ -275,11 +276,11 @@ export class Renderer {
     }
     const show = x => x >= game.camera - 55 && x <= game.camera + this.width + 55;
     for (const coin of game.collectibles) {
-      if (coin.taken || !show(coin.x)) continue;
+      if (coin.taken || !coin.revealed || !show(coin.x)) continue;
       const rx = reduced ? 8 : 6 + 3 * Math.abs(Math.cos(game.clock * 5 + coin.x * .03));
       this.oval(coin.x, coin.y, rx + 2.4, 12, "#916347");
-      this.oval(coin.x, coin.y - 1, rx, 9.5, "#ffcf65");
-      this.star(coin.x, coin.y - 1, Math.min(rx - 1, 6), "#fff5bd");
+      this.oval(coin.x, coin.y - 1, rx, 9.5, coin.hidden ? "#9cebd8" : "#ffcf65");
+      this.star(coin.x, coin.y - 1, Math.min(rx - 1, 6), coin.hidden ? "#effffe" : "#fff5bd");
     }
     const [x, y] = level.relic;
     if (!game.relic && show(x) && level.hiddenRelic && !game.switchOn) {
@@ -299,26 +300,6 @@ export class Renderer {
       this.oval(x + 7, FLOOR - 25, 3, 5, "#443550");
       this.star(x, FLOOR - 12, 5, "#fff0ca");
     }
-    const boss = game.boss;
-    if (boss.health && show(boss.x - 32)) {
-      this.oval(boss.x, FLOOR + 1, 52, 8, "#241f4c70");
-      if (boss.shield) this.oval(boss.x, FLOOR - 50, 63, 62, "#d3a2ff83");
-      const image = asset(characters[level.boss].asset);
-      if (image.naturalWidth) {
-        c.globalAlpha = boss.invincible > 0 && !reduced ? .6 : 1;
-        c.drawImage(image, boss.x - 62, FLOOR - 113, 124, 124);
-        c.globalAlpha = 1;
-      } else {
-        this.oval(boss.x, FLOOR - 47, 34, 42, characters[level.boss].tint);
-      }
-      for (let heart = 0; heart < level.boss + 1; heart++) {
-        this.star(boss.x + (heart - level.boss / 2) * 15, FLOOR - 122, 6, heart < boss.health ? "#ffdfa0" : "#a7a4c4");
-      }
-    }
-    for (const orb of boss.shots) {
-      this.oval(orb.x, orb.y, 19, 12, "#a98ad9a0");
-      this.star(orb.x, orb.y, 10, "#fff2c7");
-    }
     if (game.mode !== "menu" && !reduced && p.boost > 0) this.star(p.x - 21 * p.facing, p.y - 29, 10, "#d9fce8");
   }
 
@@ -328,7 +309,7 @@ export class Renderer {
     game.view = this.width;
     this.background(game);
     c.save();
-    c.translate(-camera, 0);
+    c.translate(-camera, game.mode === "menu" ? 0 : -game.cameraY);
     this.ground(game);
     this.decks(game);
     this.stageProps(game);

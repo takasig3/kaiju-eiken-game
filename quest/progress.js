@@ -21,7 +21,8 @@ export function saveProgress(progress) {
   try { localStorage.setItem(key, JSON.stringify(progress)); } catch { /* Session progress stays available. */ }
 }
 
-export const recordKey = (level, action) => level + ":" + action;
+export const recordKey = (level, action) => "coin-run:" + level + ":" + action;
+export const compareRuns = (a, b) => b.coins - a.coins || a.time - b.time;
 export const formatTime = seconds => {
   const whole = Math.floor(seconds);
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0") + "." + Math.floor(seconds * 10 % 10);

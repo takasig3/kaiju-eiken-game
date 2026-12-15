@@ -1,5 +1,5 @@
 import { Game } from "./game.js";
-import { characters, courses, difficulty, levels, startingCharacter, styles } from "./levels.js";
+import { characters, difficulty, levels, startingCharacter, styles } from "./levels.js";
 import { loadProgress, formatTime, recordKey } from "./progress.js";
 import { Renderer } from "./render.js";
 import { Sound } from "./sound.js";
@@ -38,7 +38,7 @@ function fill(id, items, selected) {
 }
 
 function settings() {
-  return { level: Number(byId("level").value), speed: byId("speed").value, course: byId("course").value,
+  return { level: Number(byId("level").value), speed: byId("speed").value,
     character: Number(byId("character").value), style: Number(byId("style").value), ghost: byId("ghost").checked };
 }
 
@@ -50,7 +50,6 @@ function menuOptions(selected = game.settings) {
   }).sort((a, b) => Number(a[2]) - Number(b[2])), selected.character);
   menuCharacter = selected.character;
   fill("speed", Object.entries(difficulty).map(([id, mode]) => [id, mode.label]), selected.speed);
-  fill("course", Object.entries(courses), selected.course);
   fill("style", styles.map((style, i) => [i, style.name + (progress.learning < style.unlock ? " 🔒" : ""), progress.learning < style.unlock]), selected.style);
   byId("ghost").checked = selected.ghost;
   updateMenuDetail();
@@ -59,15 +58,17 @@ function menuOptions(selected = game.settings) {
 function updateMenuDetail() {
   const selected = settings();
   const record = progress.records[recordKey(selected.level, selected.speed)];
-  const detail = record ? "自己ベスト " + formatTime(record.time) + "・" + "★".repeat(record.stars) : levels[selected.level].subtitle;
-  byId("menu-detail").textContent = detail + "　学習正解 " + progress.learning;
+  const best = record?.scores[0];
+  byId("menu-detail").textContent = best
+    ? "自己ベスト " + best.coins + "枚 / " + formatTime(best.time) + "　最速 " + formatTime(record.time)
+    : levels[selected.level].subtitle;
 }
 
 const route = levels.map((level, i) => {
   const item = document.createElement("li");
   const portrait = document.createElement("img");
   portrait.alt = "";
-  portrait.src = new URL("../assets/" + characters[level.boss].asset, import.meta.url).href;
+  portrait.src = new URL("../assets/" + characters[level.portrait].asset, import.meta.url).href;
   item.append(portrait, level.name);
   if (!i) item.setAttribute("aria-current", "step");
   return item;
@@ -85,13 +86,16 @@ function clearInput() {
 }
 
 function showResult() {
-  const { stars, best, scores, unlocked } = game.lastResult;
+  const { stars, best, fastest, scores, unlocked } = game.lastResult;
   byId("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   byId("stars").setAttribute("aria-label", "星 " + stars + " / 3");
   byId("result-text").textContent =
-    (best ? "自己ベスト！ " : "") + formatTime(game.time) + "　" + game.points.toLocaleString("ja-JP") + "点　コイン " + game.coins + "　学習 " +
-    game.learning.correct + "/" + game.learning.seen + (unlocked ? "　" + characters[game.level.boss].name + "が使用可能" : "");
-  byId("rank").textContent = "この端末のタイム順位　" + scores.slice(0, 3).map((time, i) => (i + 1) + "位 " + formatTime(time)).join(" · ");
+    (best ? "自己ベスト！ " : fastest ? "最速記録！ " : "") +
+    "コイン " + game.coins + "/" + game.collectibles.length + "枚（隠し " + game.hiddenCoins + "枚）　" + formatTime(game.time) +
+    (game.learning.seen ? "　英語 " + game.learning.correct + "/" + game.learning.seen : "") +
+    (unlocked ? "　" + unlocked + "が使用可能" : "");
+  byId("rank").textContent = "この端末の順位　" + scores.slice(0, 3).map(({ coins, time }, i) =>
+    (i + 1) + "位 " + coins + "枚 / " + formatTime(time)).join(" · ");
   byId("next").hidden = game.settings.level >= levels.length - 1;
 }
 
@@ -213,6 +217,7 @@ function updatePresentation() {
     });
   }
   const gate = game.mode === "play" ? game.activeGate : null;
+  if (gate) byId("study").classList.toggle("lower", game.cameraY < -60);
   if (gate !== displayedGate) {
     displayedGate = gate;
     byId("study").hidden = !gate;

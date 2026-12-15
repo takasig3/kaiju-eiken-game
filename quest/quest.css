@@ -46,6 +46,8 @@ canvas{width:100%;height:clamp(250px,41vw,475px);display:block}
 .result-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:8px}
 .compact{max-width:470px}
 .study-card{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:min(96%,660px);background:#203544f2;border:1px solid #b2bbdc;border-radius:11px;padding:7px 10px;box-shadow:0 6px 20px #11203650;text-align:center}
+.study-card.lower{top:auto;bottom:8px}
+.study-card.lower:not([hidden])~.toast{bottom:75px}
 .study-card p{margin:0 0 5px;font-size:clamp(12px,2.15vw,17px);font-weight:760;line-height:1.2}
 .study-choices{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .study-choices span{background:#6a53ab;border-radius:7px;padding:3px 5px;font-size:clamp(11px,1.9vw,15px);font-weight:710;overflow-wrap:anywhere}

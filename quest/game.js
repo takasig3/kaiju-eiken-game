@@ -1,6 +1,6 @@
 import { FLOOR, characters, difficulty, levels, startingCharacter } from "./levels.js";
 import { Learning } from "./learning.js";
-import { recordKey, saveProgress } from "./progress.js";
+import { compareRuns, recordKey, saveProgress } from "./progress.js";
 
 const MOVE = 186;
 const DASH = 324;
@@ -20,7 +20,7 @@ export class Game {
     this.sound = sound;
     this.view = 900;
     this.mode = "menu";
-    this.start({ level: 0, speed: "normal", course: "e5", character: startingCharacter, style: 0, ghost: true });
+    this.start({ level: 0, speed: "normal", character: startingCharacter, style: 0, ghost: true });
     this.mode = "menu";
   }
 
@@ -28,16 +28,17 @@ export class Game {
     this.settings = settings;
     this.level = levels[settings.level];
     this.tuning = difficulty[settings.speed];
-    this.learning = new Learning(settings.course, this.progress.review[settings.course]);
+    this.learning = new Learning(settings.level, this.progress.review.grammar);
     this.mode = "play";
     this.queuedJump = false;
     this.time = 0;
     this.clock = 0;
     this.camera = 0;
+    this.cameraY = 0;
     this.accumulator = 0;
     this.fails = 0;
-    this.points = 0;
     this.coins = 0;
+    this.hiddenCoins = 0;
     this.relic = false;
     this.combo = 0;
     this.comboTime = 0;
@@ -47,12 +48,14 @@ export class Game {
     this.afterimage = 0;
     this.checkpoint = START;
     this.checkpointIndex = 0;
-    this.collectibles = this.level.coins.map(([x, y]) => ({ x, y, taken: false }));
+    this.collectibles = [
+      ...this.level.coins.map(([x, y]) => ({ x, y, taken: false, revealed: true })),
+      ...this.level.hiddenCoins.map(([x, y, needsSwitch]) => ({ x, y, needsSwitch, taken: false, hidden: true, revealed: false }))
+    ];
     this.enemies = this.level.enemies.map(([home, roam, chases]) => ({ home, x: home, roam, chases, alive: true }));
     this.gates = this.level.study.map(x => ({ x, resolved: false, question: null }));
     this.switchOn = false;
     this.decks = this.level.decks.map(deck => ({ ...deck, crumble: null }));
-    this.boss = { x: this.level.bossX, y: FLOOR, health: this.level.boss + 1, shield: this.level.boss === 3, invincible: 0, attack: 1.6, shots: [] };
     this.samples = [];
     this.sampleAt = 0;
     this.record = this.progress.records[recordKey(settings.level, settings.speed)];
@@ -65,8 +68,7 @@ export class Game {
     this.player = { x: this.checkpoint, y: FLOOR, vx: 0, vy: 0, facing: 1, grounded: true, support: null,
       grace: 0, jumps: 0, buffer: 0, cut: false, land: 0, launch: 0, boost: 0, safety: .65, flight: null, gait: 0 };
     this.decks.forEach(deck => { deck.crumble = null; });
-    this.boss.shots = [];
-    this.boss.attack = 1.8;
+    this.cameraY = 0;
     this.combo = 0;
     this.comboTime = 0;
     this.camera = clamp(this.player.x - this.view * .38, 0, Math.max(0, this.level.length - this.view));
@@ -76,10 +78,9 @@ export class Game {
     this.message = { text, color, until: this.clock + 2 };
   }
 
-  award(kind, value) {
+  award(kind) {
     this.combo++;
     this.comboTime = 2.45;
-    this.points += value * Math.min(5, this.combo);
     this.sound.play(kind, 1 + Math.min(this.combo, 8) * .045);
   }
 
@@ -254,61 +255,37 @@ export class Game {
       }
       if (this.encounter(previous, enemy.x, FLOOR, 32, 37, () => {
         enemy.alive = false;
-        this.award("stomp", 120);
+        this.award("stomp");
         this.sparks(enemy.x, FLOOR - 25, "#ffbd89", 23, 150);
         this.flash("ナイス踏みつけ！");
       })) return true;
     }
 
-    const boss = this.boss;
-    if (!boss.health) return false;
-    boss.invincible = Math.max(0, boss.invincible - dt);
-    if (Math.abs(p.x - boss.x) < 425) {
-      boss.attack -= dt;
-      if (boss.attack <= 0) {
-        const side = p.x < boss.x ? -1 : 1;
-        boss.shots.push({ x: boss.x + side * 50, y: FLOOR - 16, vx: side * (120 + this.level.boss * 24) * this.tuning.patrol });
-        boss.attack = this.level.boss === 3 ? 1.6 : 2.65;
-      }
-    }
-    for (const shot of boss.shots) {
-      shot.x += shot.vx * dt;
-      if (!p.safety && !p.boost && !p.flight && Math.abs(shot.x - p.x) < 21 && p.y > shot.y - 10 && p.y - 40 < shot.y + 8) {
-        this.fail();
-        return true;
-      }
-    }
-    boss.shots = boss.shots.filter(shot => Math.abs(shot.x - boss.x) < 660);
-    return this.encounter(previous, boss.x, boss.y, 49, 76, () => {
-      if (boss.invincible) return;
-      boss.invincible = .35;
-      this.award("stomp", 250);
-      if (boss.shield) {
-        boss.shield = false;
-        this.flash("バリアを破った！");
-      } else {
-        boss.health--;
-        this.flash(boss.health ? "ボスにヒット！" : "仲間になったよ！");
-      }
-      this.sparks(boss.x, FLOOR - 73, "#f6b3fc", 34, 170);
-      if (!boss.health) boss.shots = [];
-    });
+    return false;
   }
 
   collect() {
     const p = this.player;
     for (const coin of this.collectibles) {
-      if (coin.taken || Math.abs(coin.x - p.x) > 21 || Math.abs(coin.y - (p.y - 28)) > 25) continue;
+      if (coin.taken || (coin.needsSwitch && !this.switchOn)) continue;
+      const horizontal = Math.abs(coin.x - p.x);
+      const vertical = Math.abs(coin.y - (p.y - 28));
+      if (!coin.revealed && horizontal < 105 && vertical < 72) coin.revealed = true;
+      if (horizontal > 21 || vertical > 25) continue;
       coin.taken = true;
       this.coins++;
-      this.award("coin", 30);
+      if (coin.hidden) {
+        this.hiddenCoins++;
+        this.flash("かくしコイン発見！", "#a9f5e9");
+      }
+      this.award("coin");
       this.sparks(coin.x, coin.y, "#ffe592", 5, 73);
     }
     const [rx, ry] = this.level.relic;
     if (!this.relic && (!this.level.hiddenRelic || this.switchOn)
         && Math.abs(rx - p.x) < 25 && Math.abs(ry - (p.y - 22)) < 25) {
       this.relic = true;
-      this.award("good", 420);
+      this.award("good");
       this.sparks(rx, ry, "#b7ffef", 28, 140);
       this.flash(this.level.badge + "を発見！");
     }
@@ -363,8 +340,7 @@ export class Game {
     const result = this.learning.answer(gate.question, high ? 0 : 1);
     if (result.correct) {
       p.boost = 2.15 + Math.min(3, this.learning.streak) * .4;
-      if (this.level.boss === 3 && this.learning.streak >= 2) this.boss.shield = false;
-      this.award("good", 220);
+      this.award("good");
       this.sparks(p.x, p.y - 28, "#a9f5e9", 21, 132);
       this.flash(this.learning.streak > 1 ? "正解 " + this.learning.streak + "連続！" : "正解！ スター加速", "#a9f5e9");
     } else {
@@ -374,23 +350,25 @@ export class Game {
   }
 
   finish() {
-    const stars = 1 + Number(this.relic) + Number(this.time < 76 && this.coins >= 18);
+    const stars = 1 + Number(this.relic) + Number(this.time < 76 && this.coins >= Math.ceil(this.collectibles.length * .55));
     const id = recordKey(this.settings.level, this.settings.speed);
     const before = this.progress.records[id];
-    const best = !before || this.time < before.time;
-    const scores = [...(before?.scores ?? []), this.time].sort((a, b) => a - b).slice(0, 5);
+    const run = { coins: this.coins, time: this.time };
+    const best = !before?.scores?.length || compareRuns(run, before.scores[0]) < 0;
+    const fastest = !before || this.time < before.time;
+    const scores = [...(before?.scores ?? []), run].sort(compareRuns).slice(0, 5);
     this.progress.records[id] = {
-      time: best ? this.time : before.time, ghost: best ? this.samples : before.ghost, scores,
+      time: fastest ? this.time : before.time, ghost: fastest ? this.samples : before.ghost, scores,
       stars: Math.max(stars, before?.stars ?? 0)
     };
     const previousCleared = this.progress.cleared;
     this.progress.cleared = Math.max(previousCleared, this.settings.level + 1);
     this.progress.learning += this.learning.correct;
-    this.progress.review[this.settings.course] = this.learning.pending();
+    this.progress.review.grammar = this.learning.pending();
     saveProgress(this.progress);
-    const boss = characters[this.level.boss];
-    const unlocked = boss.unlockAt > previousCleared && boss.unlockAt <= this.progress.cleared;
-    this.lastResult = { stars, best, scores, unlocked };
+    const reward = characters[this.level.rewardCharacter];
+    const unlocked = reward && reward.unlockAt > previousCleared && reward.unlockAt <= this.progress.cleared;
+    this.lastResult = { stars, best, fastest, scores, unlocked: unlocked ? reward.name : null };
     this.mode = "result";
     this.sound.play("clear");
   }
@@ -438,10 +416,9 @@ export class Game {
     }
     const target = clamp(p.x - this.view * .42 - p.vx * .30, 0, Math.max(0, this.level.length - this.view));
     this.camera += (target - this.camera) * Math.min(1, dt * 8.5);
-    if (p.x >= this.level.length - 80 && !this.boss.health) this.finish();
-    else if (p.x >= this.level.length - 83 && this.boss.health && this.mode === "play") {
-      if (!this.message || this.message.until < this.clock) this.flash("ボスには上からジャンプ！");
-    }
+    const verticalTarget = clamp(p.y - 145, -315, 0);
+    this.cameraY += (verticalTarget - this.cameraY) * Math.min(1, dt * 7);
+    if (p.x >= this.level.length - 80 && p.y >= FLOOR - 88) this.finish();
   }
 
   tick(input, seconds) {

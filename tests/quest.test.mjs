@@ -4,11 +4,12 @@ import { Game, deckPosition } from '../quest/game.js';
 import { Learning } from '../quest/learning.js';
 import { questionBank } from '../quest/questions.js';
 import { characters, startingCharacter } from '../quest/levels.js';
+import { recordKey } from '../quest/progress.js';
 import { quadrupedAnimations, quadrupedFrame } from '../quest/quadrupeds.js';
 
 const blank = () => ({ cleared: 0, learning: 0, records: {}, review: {} });
 const game = new Game(blank(), { play() {} });
-const base = { level: 0, speed: 'normal', course: 'e5', character: 0, style: 0, ghost: true };
+const base = { level: 0, speed: 'normal', character: 0, style: 0, ghost: true };
 const params = { left: false, right: false, dash: false, jump: false, jumpPressed: false };
 function step(g, input = {}) { g.tick({ ...params, ...input }, 1/120); }
 function advance(g, count, input = {}) { for (let i=0;i<count;i++) step(g,input); }
@@ -40,17 +41,19 @@ test('the three quadrupeds are starters with distinct stride, aerial and landing
 
 test('learning, gates, physics and unlocks', () => {
   let total = 0;
-  for (const [course, rows] of Object.entries(questionBank)) {
+  for (const rows of questionBank) {
     total += rows.length;
-    const learn = new Learning(course);
+    const level = questionBank.indexOf(rows);
+    const learn = new Learning(level);
+    assert.ok(rows.some(([prompt]) => /___/.test(prompt)));
     for (let i = 0; i < 8; i++) {
       const q = learn.next();
       assert.equal(q.options.length,2);
       assert.equal(learn.answer(q, q.options.indexOf(q.item[2])).correct,true);
     }
   }
-  assert.equal(total, 963);
-  const review = new Learning('k');
+  assert.equal(total, 36);
+  const review = new Learning(0);
   const wrong = review.next();
   review.answer(wrong, 1 - wrong.options.indexOf(wrong.item[2]));
   for (let i=0;i<2;i++) assert.notEqual(review.next().item, wrong.item);
@@ -159,29 +162,22 @@ test('learning, gates, physics and unlocks', () => {
 
   for (let i=0;i<3;i++) {
     game.start({...base,level:i,character:i});
-    const boss=game.boss;
-    while (boss.health) {
-      game.player.x=boss.x;
-      game.player.y=222;
-      game.player.vy=300;
-      boss.invincible=0;
-      step(game);
-    }
+    assert.equal("boss" in game, false);
     game.player.x=game.level.length-77;
     game.player.y=300;
     game.time=38+i;
-    game.coins=19;
+    game.coins=Math.ceil(game.collectibles.length * .6);
     game.relic=true;
     step(game);
     assert.equal(game.mode,'result');
     assert.equal(game.lastResult.stars,3);
     assert.equal(game.progress.cleared,i+1);
-    assert.ok(game.progress.records[i+':normal'].scores.length);
+    assert.ok(game.progress.records[recordKey(i,'normal')].scores.length);
   }
-  game.start({...base,level:2,character:3,speed:'challenge',course:'wh'});
+  game.start({...base,level:2,character:3,speed:'challenge'});
   assert.equal(game.settings.character,3);
   assert.equal(game.tuning.checkpoints,false);
-  assert.equal(game.learning.course,'wh');
+  assert.equal(game.learning.pool, questionBank[2]);
 });
 
 test('all three courses can be cleared in the target time without skipping obstacles', () => {
@@ -193,7 +189,7 @@ test('all three courses can be cleared in the target time without skipping obsta
   };
   try {
     const g=new Game({cleared:0,learning:0,records:{},review:{}},{play(){}});
-    const settings={level:0,course:'e5',speed:'normal',character:0,style:0,ghost:false};
+    const settings={level:0,speed:'normal',character:0,style:0,ghost:false};
     const input={left:false,right:true,jump:true,jumpPressed:false,dash:false};
     for(let index=0;index<3;index++){
       g.start({...settings,level:index});
@@ -202,20 +198,12 @@ test('all three courses can be cleared in the target time without skipping obsta
         const p=g.player;
         const before=p.x;
         const around=g.level.gaps.find(([l,r])=>p.x>=l-105&&p.x<=r+10);
-        const boss=g.boss;
-        const bossNear=boss.health && p.x>boss.x-213;
         input.jumpPressed=false;
         input.dash=false;
         input.left=false;
         input.right=true;
         const cannonHere=g.level.cannons?.some(c=>p.x>c.x-125&&p.x<c.x);
-        if(bossNear){
-          const diff=boss.x-p.x;
-          input.right=diff>8;
-          input.left=diff< -8;
-          if (p.grounded && p.safety<.56 && Math.abs(diff)<88) input.jumpPressed=true;
-          else if(!p.grounded && p.y>223 && p.vy>0 && p.jumps===1 && Math.abs(diff)<70) input.jumpPressed=true;
-        } else if(!cannonHere) {
+        if(!cannonHere) {
           const enemy=g.enemies.find(e=>e.alive&&e.x>p.x-26&&e.x<p.x+93);
           const [edge,end]=around??[Infinity,-Infinity];
           const wide=end-edge>130;
@@ -231,11 +219,62 @@ test('all three courses can be cleared in the target time without skipping obsta
         if (g.player.x-before>260 && !p.flight) warped=true;
       }
       assert.equal(g.mode,'result', g.level.name);
-      assert.ok(g.time >= 30 && g.time <= 90, g.level.name + ': ' + g.time + '秒');
+      assert.ok(g.time >= 20 && g.time <= 90, g.level.name + ': ' + g.time + '秒');
       if(index===1) assert.ok(cannon);
       if(index===2) assert.ok(warped);
     }
   } finally {
     Math.random = systemRandom;
   }
+});
+
+
+test('upper routes reveal and award hidden coins on all three stages', () => {
+  const starts = [
+    { deck: 'lookout', x: 3026, stops: [3091, 3202], deckY: [53, -11] },
+    { deck: 'hidden', x: 5106, stops: [5186, 5294], deckY: [61, -4] },
+    { deck: 'secret', x: 4601, stops: [4690, 4810], deckY: [58, -8] }
+  ];
+  for (const [level, route] of starts.entries()) {
+    const run = new Game(blank(), { play() {} });
+    run.start({ ...base, level });
+    const hidden = run.collectibles.filter(coin => coin.hidden);
+    assert.ok(hidden.every(coin => !coin.revealed));
+    if (level === 2) {
+      run.player.x = run.level.switches[0];
+      step(run);
+      assert.ok(run.switchOn);
+    }
+    const deck = run.decks.find(deck => deck.id === route.deck);
+    Object.assign(run.player, { x: route.x, y: deck.y, support: deck });
+    for (const [hop, target] of route.stops.entries()) {
+      step(run, { jumpPressed: true, jump: true, right: true });
+      for (let ticks = 0; ticks < 110; ticks++) {
+        step(run, { jump: true, right: run.player.x < target });
+        if (run.player.grounded) break;
+      }
+      assert.ok(run.player.grounded, run.level.name);
+      assert.equal(run.player.y, route.deckY[hop], run.level.name);
+    }
+    assert.ok(run.hiddenCoins >= 2, run.level.name);
+    assert.ok(run.cameraY < -100);
+  }
+});
+
+test('rankings prefer coins then time, with fastest ghost saved separately', () => {
+  const race = new Game(blank(), { play() {} });
+  const runs = [[11, 18], [17, 29], [17, 26], [22, 40]];
+  for (const [coins, time] of runs) {
+    race.start(base);
+    race.coins = coins;
+    race.time = time;
+    race.samples = [[coins, 300, 1], [coins + 1, 300, 1]];
+    race.finish();
+  }
+  const record = race.progress.records[recordKey(0, 'normal')];
+  assert.deepEqual(record.scores.map(({ coins, time }) => [coins, time]), [[22, 40], [17, 26], [17, 29], [11, 18]]);
+  assert.equal(record.time, 18);
+  assert.equal(record.ghost[0][0], 11);
+  assert.equal(race.lastResult.best, true);
+  assert.equal(race.lastResult.fastest, false);
 });
