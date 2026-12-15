@@ -4,9 +4,10 @@ export const startingCharacter = 1;
 
 export const characters = [
   { name: "リノ", tint: "#f6b75f", unlockAt: 0 },
-  { name: "ライボルトン", asset: "monster-01.webp", tint: "#ffcb61", unlockAt: 0, quadruped: true },
-  { name: "フレアキトン", asset: "monster-03.webp", tint: "#ff976d", unlockAt: 2 },
-  { name: "深淵の魔導王", asset: "monster-09.webp", tint: "#c098ff", unlockAt: 3 }
+  { name: "ライボルトン", asset: "monster-01.webp", tint: "#ffcb61", unlockAt: 0, animation: "raibolton" },
+  { name: "フレアキトン", asset: "monster-03.webp", tint: "#ff976d", unlockAt: 0, animation: "flarekitten" },
+  { name: "深淵の魔導王", asset: "monster-09.webp", tint: "#c098ff", unlockAt: 3 },
+  { name: "アクアフィン", asset: "monster-02.webp", tint: "#78ccff", unlockAt: 0, animation: "aquafin" }
 ];
 
 export const styles = [

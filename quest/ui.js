@@ -47,7 +47,7 @@ function menuOptions(selected = game.settings) {
   fill("character", characters.map((character, i) => {
     const locked = character.unlockAt > progress.cleared;
     return [i, character.name + (locked ? " 🔒" : ""), locked];
-  }), selected.character);
+  }).sort((a, b) => Number(a[2]) - Number(b[2])), selected.character);
   menuCharacter = selected.character;
   fill("speed", Object.entries(difficulty).map(([id, mode]) => [id, mode.label]), selected.speed);
   fill("course", Object.entries(courses), selected.course);

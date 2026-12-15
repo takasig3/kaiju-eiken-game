@@ -1,6 +1,6 @@
 import { FLOOR, HEIGHT, characters, levels, styles } from "./levels.js";
 import { deckPosition } from "./game.js";
-import { raiboltonFrame, raiboltonSheet } from "./raibolton.js";
+import { quadrupedAnimations, quadrupedFrame } from "./quadrupeds.js";
 
 const TAU = Math.PI * 2;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,7 +16,7 @@ function asset(name) {
 }
 for (const level of levels) asset(level.scenery);
 for (const character of characters) if (character.asset) asset(character.asset);
-const raibolton = asset(raiboltonSheet);
+for (const animation of Object.values(quadrupedAnimations)) asset(animation.sheet);
 
 export class Renderer {
   constructor(canvas) {
@@ -192,13 +192,15 @@ export class Renderer {
     c.save();
     c.translate(x, y);
     c.scale(facing * (1 - stretch + squash), 1 + stretch - squash);
-    if (character.quadruped && raibolton.naturalWidth) {
-      const [sx, sy, w, h, anchorX, anchorY] = raiboltonFrame(pose);
+    const animation = quadrupedAnimations[character.animation];
+    const sheet = animation && asset(animation.sheet);
+    if (sheet?.naturalWidth) {
+      const [sx, sy, w, h, anchorX, anchorY] = quadrupedFrame(animation, pose);
       const scale = .46;
-      c.drawImage(raibolton, sx, sy, w, h, (sx - anchorX) * scale, (sy - anchorY) * scale, w * scale, h * scale);
+      c.drawImage(sheet, sx, sy, w, h, (sx - anchorX) * scale, (sy - anchorY) * scale, w * scale, h * scale);
       if (color !== styles[0].color && color !== "#ddfcff") this.star(17, -26, 4, color);
     } else if (character.asset && asset(character.asset).naturalWidth) {
-      if (character.quadruped) c.scale(-1, 1);
+      if (animation) c.scale(-1, 1);
       c.drawImage(asset(character.asset), -37, -68, 72, 72);
       this.line(-11, -27, 9, -27, color, 5);
       this.star(3, -26, 7, color);
