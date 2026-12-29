@@ -10,9 +10,9 @@
 <script>
 const base='https://takasig3.github.io/',wa='kaiju-eiken-game/';
 const games=[
-['life','LIFE TRAIL','人生すごろく','life-trail-board/','🌴🚙','linear-gradient(145deg,#2088ce,#70dbbd)','life-trail-board/title-art.webp'],
+['life','LIFE TRAIL','人生すごろく','life-trail-board/','🌴🚙','linear-gradient(145deg,#2088ce,#70dbbd)','life.webp'],
 ['quad','QUAD FLIP 3D','2〜4人で遊ぶ4色リバーシ',wa+'quad-flip/','','radial-gradient(ellipse at top,#52ce96,#105348)'],
-['obake','おばけ屋敷','恐怖のすごろく','obake-yashiki/','🏚️👻','radial-gradient(circle at 65% 28%,#dfb678 0 11%,#674b85 12%,#271c4e 69%)'],
+['obake','おばけ屋敷','恐怖のすごろく','obake-yashiki/','🏚️👻','radial-gradient(circle at 65% 28%,#dfb678 0 11%,#674b85 12%,#271c4e 69%)','obake.webp'],
 ['word','Word Arrow','ことばの学習パズル',wa,'🧩','linear-gradient(130deg,#ec7856,#953590)',wa+'word-arrow-title.webp'],
 ['quest','Word Arrow Quest','英語で進む冒険アクション',wa+'word-arrow-quest.html','🏃⚔️','linear-gradient(#579cf4,#a2e2ff 65%,#78c755 66% 78%,#357448 79%)']];
 const $=s=>document.querySelector(s),stage=$('#stage');
@@ -20,7 +20,7 @@ games.forEach(([id,title,sub,url,symbol,bg,img],i)=>{
  const card=document.createElement('article');
  card.innerHTML='<a href="#'+id+'"><div class="art" aria-hidden="true"><span class="big">'+symbol+'</span></div><div class="line"><div><h2>'+title+'</h2><small>'+sub+'</small></div><span class="play" aria-hidden="true">▶</span></div></a>';
  const art=card.querySelector('.art');art.style.background=bg;
- if(img){let cover=new Image();cover.alt='';cover.onload=()=>art.append(cover);cover.src=base+img}
+ if(img){let cover=new Image();cover.alt='';cover.onload=()=>art.append(cover);if(id==='life'||id==='obake'){cover.style.objectPosition='center top';cover.src=new URL(img,location.href).href}else cover.src=base+img}
  if(id==='quad'){let tiles=document.createElement('div');tiles.className='tiles';for(let n of '0123230110323210'){let tile=document.createElement('i');tile.style.setProperty('--c',['#212632','#f7f5e7','#e64648','#468ded'][n]);tiles.append(tile)}art.replaceChildren(tiles)}
  $('section').append(card)
 });
