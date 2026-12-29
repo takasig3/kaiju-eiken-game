@@ -1,0 +1,170 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>QUAD FLIP 3D | 4色リバーシ</title><meta name="theme-color" content="#10191d"><style>html,body{margin:0;background:#10191d}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.cursor-interaction:enabled{cursor:pointer}#quad-flip-finish{min-height:100dvh} @media(min-width:861px) and (orientation:landscape){#quad-flip-finish .arena .tray{max-width:clamp(350px,calc(100dvh - 205px),660px)}}</style></head><body>
+<div id="quad-flip-finish" lang="ja">
+<style>
+
+#quad-flip-finish,#quad-flip-finish *{box-sizing:border-box}#quad-flip-finish{font-family:system-ui,-apple-system,sans-serif;color:#eaf0ed;background:radial-gradient(ellipse at 45% 10%,#273c3d,#10191d 65%);border-radius:16px;overflow:hidden;isolation:isolate}#quad-flip-finish button,#quad-flip-finish select,#quad-flip-finish input{font:inherit}button{touch-action:manipulation;color:inherit}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #a6eac4;outline-offset:3px}.shell{max-width:1120px;margin:auto;padding:18px 18px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{display:flex;gap:13px;align-items:center}.logo{width:42px;height:42px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-10deg)}.logo i{border-radius:4px;background:var(--c);box-shadow:inset 0 -4px 0 #0003}.brand h1{font-size:25px;letter-spacing:.12em;margin:0;font-weight:800;line-height:1.1}.brand small{color:#a8b9b6;font-size:12px;letter-spacing:.13em}.btn{border:1px solid #ffffff24;background:#ffffff09;padding:10px 15px;border-radius:10px;font-size:14px;font-weight:650;white-space:nowrap}.btn:hover{background:#ffffff16}.btn:disabled{opacity:.35;cursor:default}.primary{background:#b4f0c9;color:#132a21;border-color:#b4f0c9}.primary:hover{background:#d0ffdd}.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}.arena{min-width:0;display:flex;flex-direction:column;align-items:center}.turnbar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px}.turninfo{display:flex;gap:10px;align-items:center}.turninfo b{font-size:21px}.sub{font-size:13px;color:#a7bcb6}.tray{display:flex;align-items:center;justify-content:center;width:100%;max-width:660px;position:relative;padding:17px;background:linear-gradient(145deg,#536764,#263b3c 48%,#0e2023);border-radius:21px;box-shadow:0 13px 0 #0b171a,0 20px 38px #0007,inset 0 1px 2px #ffffff45}.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:3px;background:#143b31;padding:4px;border:2px solid #0d2a24;border-radius:9px;box-shadow:inset 0 5px 10px #0006;overflow:hidden}.cell{position:relative;display:flex;align-items:center;justify-content:center;border:0;padding:0;min-width:0;min-height:0;background:linear-gradient(145deg,#30735b,#285e4c);border-radius:3px;box-shadow:inset 0 1px 1px #ffffff0b}.cell:nth-child(2n){background:linear-gradient(145deg,#306e56,#285a48)}.cell:disabled{cursor:default}.cell.legal:not(:disabled):hover{background:#4e9271}.cell.last{outline:2px solid #f4db83;outline-offset:-2px;z-index:1}.dot{width:20%;aspect-ratio:1;background:#d3f7d9;border-radius:50%;box-shadow:0 0 10px #b8ffb977;opacity:.8}.cell.revive .dot{width:42%;background:transparent;border:2px solid #f9d76e;box-shadow:0 0 10px #f8d36d66}.stone{display:block;position:relative;width:75%;aspect-ratio:1;border-radius:13%;background:linear-gradient(145deg,var(--hi),var(--color) 48%,var(--lo));box-shadow:0 5px 0 var(--side),0 7px 7px #0008,inset 0 1px 1px #ffffff65;transform:translateY(-3px);border:1px solid #ffffff24}.stone:after{content:"";position:absolute;inset:16%;border-radius:13%;border:1px solid #ffffff22;box-shadow:inset 0 0 5px #0001}.stone.p0{--hi:#454d58;--color:#252a33;--lo:#171b24;--side:#0a0e15}.stone.p1{--hi:#fffef5;--color:#ece7dc;--lo:#c8c9c7;--side:#969c99}.stone.p2{--hi:#ff8a77;--color:#de4b49;--lo:#b92c3e;--side:#831e2e}.stone.p3{--hi:#81c5ff;--color:#3989df;--lo:#2063bc;--side:#17437f}.stone.shield{outline:2px solid #ffe28a;outline-offset:3px}.shield:before{content:"◆";position:absolute;z-index:2;top:-4px;right:-4px;background:#f5d16c;color:#403009;border-radius:5px;font-size:12px;padding:0px 3px}.stone.flip{animation:flip .34s ease both}@keyframes flip{0%{transform:translateY(-3px) rotateY(90deg) scale(.9)}100%{transform:translateY(-3px) rotateY(0)}}.mini{width:24px;flex:none;box-shadow:0 2px 0 var(--side);transform:none}.boardfooter{display:flex;align-items:center;gap:15px;margin-top:26px;color:#a7bcb6;font-size:13px}.legend{display:inline-flex;align-items:center;gap:6px}.legend .dot{width:9px}.legend .ring{width:13px;height:13px;border:2px solid #f8d76f;border-radius:4px}.panel{background:#ffffff08;border:1px solid #ffffff16;border-radius:18px;padding:17px}.panel h2{font-size:14px;letter-spacing:.06em;margin:0 0 13px;color:#b0c3be}.score{display:flex;align-items:center;gap:12px;padding:13px 9px;border:1px solid transparent;border-radius:12px;margin:4px 0}.score.active{background:#b4f0c912;border-color:#b4f0c94d}.score .mini{width:34px}.score .name{font-weight:700;font-size:15px}.score .num{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto;line-height:1}.score .meta{font-size:12px;color:#a3b9b3;margin-top:3px}.divider{height:1px;background:#ffffff15;margin:14px 0}.details{font-size:14px;color:#bacac6;line-height:1.65}.details p{margin:6px 0}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.controls .btn{flex:1}.log{max-height:148px;overflow:auto;margin-top:10px;font-size:13px;color:#a5b9b6;line-height:1.6}.log div{border-bottom:1px solid #ffffff0b;padding:4px 0}.status{font-size:15px;color:#e4f3e7;line-height:1.5;min-height:45px;font-weight:600}.shieldtext{color:#f4d679}.dialog{border:1px solid #71817b;background:#1d292b;color:#ecf5ef;border-radius:20px;padding:25px;width:min(92vw,460px);box-shadow:0 16px 70px #0009}.dialog::backdrop{background:#050b0dcc;backdrop-filter:blur(4px)}.dialog h2{font-size:25px;margin:0 0 12px}.dialog p{color:#b6c9c2;line-height:1.6}.settingrow{display:flex;align-items:center;gap:10px;margin:12px 0}.settingrow label{flex:1}.settingrow select,.settingrow input{background:#142023;color:#eaf1ec;padding:9px;border:1px solid #ffffff24;border-radius:8px;max-width:155px;min-width:0}.dialog .controls{margin-top:22px}.result{font-size:22px!important;color:#b4f0c9!important;font-weight:800}.percent{height:6px;border-radius:9px;overflow:hidden;display:flex;background:#0e1719;margin:12px 0}.percent i{transition:width .25s}.mobile{display:none}@media(max-width:760px){.shell{padding:16px 12px 26px}.layout{grid-template-columns:1fr;gap:15px}.tray{padding:10px;border-radius:14px}.board{gap:2px;padding:3px}.brand h1{font-size:20px}.brand small{font-size:11px}.logo{width:33px;height:33px}header{margin-bottom:18px}.turninfo b{font-size:18px}.panel{padding:12px}.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}.score{padding:7px;gap:8px;margin:0}.score .mini{width:25px}.score .num{font-size:26px}.boardfooter{margin-top:22px}.mobile{display:block}.desktop{display:none}}@media(max-width:380px){.shell{padding:12px 8px}.tray{padding:7px}.btn{padding:9px 10px}.brand h1{font-size:17px}.stone{box-shadow:0 3px 0 var(--side),0 5px 5px #0008;transform:translateY(-2px)}}
+
+/* Genuine six-sided CSS 3D geometry, shared light and independent rolling cubes. */
+.board{--cube-size:42px;--cube-depth:21px;isolation:isolate;overflow:visible}
+.cell{overflow:visible;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cell.occupied{z-index:1}
+.cell.last{z-index:2}
+.cell.rolling{z-index:3}
+.cube-shadow{position:absolute;width:82%;height:28%;left:9%;top:65%;background:radial-gradient(ellipse at center,#071f17bb 0%,#071f1749 47%,transparent 72%);pointer-events:none}
+.cube-stage{width:var(--cube-size);height:var(--cube-size);position:relative;pointer-events:none;perspective:850px;-webkit-perspective:850px;transform:translateY(-3%);flex:none}
+.cube-view,.cube-solid,.cube-face{position:absolute;inset:0}
+.cube-view{transform:rotateX(11deg) rotateY(-9deg);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.cube-solid{transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateX(var(--roll,0deg));transition:transform 260ms cubic-bezier(.33,.04,.58,1)}
+.cube-face{display:block;border:1px solid #ffffff2d;border-radius:5%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(145deg,var(--fhi),var(--fmid) 42%,var(--flo));box-shadow:inset 0 1px 1px #ffffff36,inset 0 -1px 1px #0004}
+.cube-face:after{content:"";position:absolute;inset:8%;border:1px solid #ffffff25;border-radius:7%}
+.cube-face.face0{--fhi:#4d5663;--fmid:#242b35;--flo:#111820;transform:translateZ(var(--cube-depth))}
+.cube-face.face1{--fhi:#fffef5;--fmid:#e5e3d9;--flo:#bfc7c5;transform:rotateX(90deg) translateZ(var(--cube-depth))}
+.cube-face.face2{--fhi:#ff9985;--fmid:#dc514e;--flo:#a82335;transform:rotateX(180deg) translateZ(var(--cube-depth))}
+.cube-face.face3{--fhi:#83caff;--fmid:#367ecb;--flo:#164d91;transform:rotateX(270deg) translateZ(var(--cube-depth))}
+.cube-face.face4{--fhi:#858e8d;--fmid:#505c5f;--flo:#30393d;transform:rotateY(90deg) translateZ(var(--cube-depth))}
+.cube-face.face5{--fhi:#7a8584;--fmid:#485254;--flo:#273237;transform:rotateY(-90deg) translateZ(var(--cube-depth))}
+.cube-solid.instant{transition:none}
+.cube-shield{display:none;position:absolute;inset:8%;border:2px solid #ffe18b;border-radius:7px;box-shadow:0 0 6px #ffe18b55;pointer-events:none;z-index:4}
+.cube-shield:after{content:"◆";position:absolute;right:-3px;top:-5px;font-size:10px;line-height:16px;width:16px;text-align:center;border-radius:4px;background:#f5d16c;color:#403009}
+.cell.protected .cube-shield{display:block}
+.cell.legal .dot{pointer-events:none}
+
+@media (min-width:761px) and (max-width:860px){.layout{grid-template-columns:1fr;gap:16px}.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.score{padding:8px 4px;gap:6px}.score .mini{width:25px}.score .num{font-size:24px}.panel{padding:13px}.log{max-height:100px}}
+@media (prefers-reduced-motion:reduce){.cube-solid{transition:none}.stone.flip{animation:none}.percent i{transition:none}}
+
+#quad-flip-finish .dialog{max-width:calc(100% - 24px);max-height:calc(100% - 20px);overflow:auto} #quad-flip-finish [hidden]{display:none!important} #quad-flip-finish .settingrow{flex-wrap:wrap} #quad-flip-finish .turnname{overflow-wrap:anywhere} #quad-flip-finish .tray{max-width:660px} @media(max-width:380px){#quad-flip-finish .boardfooter{gap:8px;flex-wrap:wrap}#quad-flip-finish .dialog{padding:16px}#quad-flip-finish .settingrow{gap:7px}#quad-flip-finish .settingrow input{width:75px!important}}
+
+#quad-flip-finish .controls .btn{padding:10px 8px} #quad-flip-finish .cell:disabled{opacity:1} #quad-flip-finish .cell{appearance:none;-webkit-appearance:none} #quad-flip-finish .cube-face{box-sizing:border-box}
+</style>
+<main class="shell"><header><div class="brand"><div class="logo"><i style="--c:#343a44"></i><i style="--c:#e9e5dc"></i><i style="--c:#d84b4f"></i><i style="--c:#3989df"></i></div><div><h1>QUAD FLIP</h1><small>4色リバーシ</small></div></div><button class="btn cursor-interaction" id="settings">新しい対戦</button></header><div class="layout"><section class="arena"><div class="turnbar"><div class="turninfo"><span class="stone mini" id="turnstone"></span><div><b id="turnname"></b><div class="sub" id="turnsub"></div></div></div><span class="sub" id="count"></span></div><div class="tray"><div class="board" id="board" role="group" aria-label="8×8の対戦盤"></div></div><div class="boardfooter"><span class="legend"><i class="dot"></i>置けるマス</span><span class="legend"><i class="ring"></i>復活・保護</span><span>金枠：直前の手</span></div></section><aside class="panel"><h2>スコア</h2><div class="scores" id="scores"></div><div class="percent" id="percent"></div><div class="divider"></div><div class="status" id="status" aria-live="polite"></div><div class="controls"><button class="btn cursor-interaction" id="undo">一手戻す</button><button class="btn cursor-interaction" id="rules">ルール</button><button class="btn cursor-interaction" id="sound" aria-pressed="true">音 ON</button></div><div class="divider"></div><h2>対戦ログ</h2><div class="log" id="log"></div></aside></div></main>
+<dialog class="dialog" id="setup"><h2>新しい対戦</h2><p>1台でみんなと、またはCPUを交えてプレイ。</p><div class="settingrow"><label for="players">プレイ人数</label><select id="players"><option>2</option><option>3</option><option selected>4</option></select></div><div id="playerSettings"></div><div class="settingrow"><label for="difficulty">CPUの強さ</label><select id="difficulty"><option value="easy">かんたん</option><option value="normal" selected>ふつう</option><option value="hard">つよい</option></select></div><div class="controls"><button class="btn cursor-interaction" id="cancel">キャンセル</button><button class="btn cursor-interaction primary" id="start">対戦スタート</button></div></dialog>
+<dialog class="dialog" id="help"><h2>遊び方</h2><div class="details"><p>自分の石で相手の石を縦・横・斜めに挟むと、挟んだ石がすべて自分の色になります。複数の色をまとめて挟むこともできます。</p><p><b class="shieldtext">復活：</b>自分の石が0個なら、次の手番に盤上の石に隣接する任意の空きマスへ1個置けます。復活石は次の自分の手番まで保護され、相手はその石を含む列を挟めません。</p><p>置ける場所がなければ自動パス。盤が埋まるか、全員が置けなくなったら終了です。最多の石を持つ人が勝利。同数なら同率優勝です。</p><p>2〜4人対応。中央の初期配置は本ゲーム独自の配置です。</p></div><div class="controls"><button class="btn cursor-interaction primary" id="closeHelp">閉じる</button></div></dialog>
+<dialog class="dialog" id="result"><h2>対戦終了</h2><p class="result" id="winner"></p><div id="ranking"></div><div class="controls"><button class="btn cursor-interaction" id="review">盤面を見る</button><button class="btn cursor-interaction primary" id="again">もう一度</button></div></dialog>
+
+<script>
+(()=>{
+
+const dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const inBoard=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function makeGame(n=4){const b=Array(64).fill(-1);
+if(n===2){b[27]=1;b[28]=0;b[35]=0;b[36]=1}
+if(n===3){for(let r=2;r<5;r++)for(let c=2;c<5;c++)b[r*8+c]=(r+c-4)%3}
+if(n===4){const initial=[[0,1,2,3],[2,3,0,1],[1,0,3,2],[3,2,1,0]];for(let r=0;r<4;r++)for(let c=0;c<4;c++)b[(r+2)*8+c+2]=initial[r][c]}
+return {n,b,t:0,protected:[],last:-1,changed:[],passes:0,turn:1,over:false,log:[]}}
+function counts(g){return Array.from({length:g.n},(_,p)=>g.b.filter(x=>x===p).length)}
+function flips(g,i,p){if(g.b[i]!==-1)return [];let found=[];const row=i>>3,col=i%8;
+for(const [dr,dc] of dirs){let r=row+dr,c=col+dc,run=[];while(inBoard(r,c)){const j=r*8+c,v=g.b[j];if(v===-1)break;if(v===p){if(run.length)found.push(...run);break}if(g.protected.includes(j))break;run.push(j);r+=dr;c+=dc}}
+return found}
+function moves(g,p=g.t){const revive=!g.b.includes(p);let out=[];for(let i=0;i<64;i++){if(g.b[i]!==-1)continue;
+if(revive){let r=i>>3,c=i%8;if(dirs.some(([dr,dc])=>inBoard(r+dr,c+dc)&&g.b[(r+dr)*8+c+dc]!==-1))out.push({i,flips:[],revive:true})}
+else{const f=flips(g,i,p);if(f.length)out.push({i,flips:f,revive:false})}}return out}
+function advance(g){g.t=(g.t+1)%g.n;g.turn++;let before=g.protected.length;g.protected=g.protected.filter(i=>g.b[i]!==g.t);if(before!==g.protected.length)g.passes=0;if(!g.b.includes(-1)||g.passes>=g.n)g.over=true}
+function play(g,i){if(g.over)return null;let m=moves(g).find(x=>x.i===i);if(!m)return null;g.b[i]=g.t;m.flips.forEach(j=>g.b[j]=g.t);if(m.revive)g.protected.push(i);g.last=i;g.changed=[i,...m.flips];g.passes=0;advance(g);return m}
+function pass(g){if(g.over||moves(g).length)return false;g.passes++;g.changed=[];advance(g);return true}
+if(typeof module!=='undefined')module.exports={makeGame,counts,flips,moves,play,pass};
+
+const root=document.getElementById('quad-flip-finish');
+const $=id=>root.querySelector('#'+id), colors=['黒','白','赤','青'], palette=['#353d47','#ece7dc','#dd5051','#3989df'];
+let g,types=['human','human','human','human'],names=[...colors],difficulty='normal',history=[],timer=null,gameToken=0,config;
+try{config=JSON.parse(localStorage.getItem('quadflip-config'))}catch{}
+if(config&&Array.isArray(config.types)){types=config.types;names=config.names||names;difficulty=config.difficulty||difficulty}
+function configRows(){let n=+$('players').value;$('playerSettings').replaceChildren();for(let p=0;p<n;p++){let row=document.createElement('div');row.className='settingrow';let icon=document.createElement('span');icon.className='stone mini p'+p;let label=document.createElement('label');label.textContent=colors[p];let input=document.createElement('input');input.id='name'+p;input.placeholder=colors[p];input.value=names[p]||colors[p];input.maxLength=12;input.style.width='90px';input.setAttribute('aria-label',colors[p]+'の名前');let sel=document.createElement('select');sel.id='type'+p;sel.innerHTML='<option value="human">人</option><option value="cpu">CPU</option>';sel.value=types[p]||'human';sel.setAttribute('aria-label',colors[p]+'の操作');row.append(icon,label,input,sel);$('playerSettings').append(row)}}
+let ac,enabled=true,locked=false,unlock,bank=[],playing=new Set();
+const soundButton=$('sound');
+function prime(){
+ if(!enabled)return;
+ try{
+ const A=window.AudioContext||window.webkitAudioContext;
+ if(!A)throw Error();
+ if(!ac)ac=new A();
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+ if(!bank.length)for(let k=0;k<4;k++){
+ const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*.12),ac.sampleRate),w=b.getChannelData(0);
+ for(let j=0;j<w.length;j++){
+ const t=j/ac.sampleRate,f=(k?570+k*23:490)*6.2831853*t;
+ w[j]=Math.min(1,t*2200)*(.49*Math.sin(f)*Math.exp(-49*t)+.22*Math.sin(2.36*f)*Math.exp(-84*t)+.16*Math.sin(3.74*f)*Math.exp(-105*t)+.32*(Math.random()*2-1)*Math.exp(-410*t))*(k?.62:.78);
+ }bank.push(b)
+ }
+ }catch{soundButton.textContent='音声非対応';enabled=false;soundButton.disabled=true}
+}
+function hush(){for(const node of playing){try{node.stop()}catch{}}playing.clear()}
+function tap(k,ms){if(!enabled||!ac||!bank.length)return;
+ try{const node=ac.createBufferSource();node.buffer=bank[k];node.connect(ac.destination);node.onended=()=>{playing.delete(node);node.disconnect()};playing.add(node);node.start(ac.currentTime+ms/1000)}catch{}
+}
+root.addEventListener('pointerdown',prime,true);root.addEventListener('click',prime,true);
+soundButton.onclick=()=>{enabled=!enabled;if(enabled){prime();tap(0,0)}else hush();if(!soundButton.disabled)soundButton.textContent=enabled?'音 ON':'音 OFF';soundButton.setAttribute('aria-pressed',String(enabled))};
+let delays=new Map();
+function animateTurn(m){
+ const dist=j=>Math.max(Math.abs((j>>3)-(m.i>>3)),Math.abs(j%8-m.i%8));
+ const order=m.flips.slice().sort((a,b)=>dist(a)-dist(b));
+ const gap=order.length>7?76:108;
+ locked=true;boardEl.style.pointerEvents='none';tap(0,135);
+ order.forEach((j,k)=>{delays.set(j,72+k*gap);tap(1+k%3,332+k*gap)});
+ render();delays.clear();
+ unlock=setTimeout(()=>{locked=false;boardEl.style.pointerEvents='';schedule()},order.length?370+(order.length-1)*gap:180)
+}
+function resetFX(){clearTimeout(unlock);locked=false;boardEl.style.pointerEvents='';hush();delays.clear()}
+
+function start(n){resetFX();clearTimeout(timer);gameToken++;for(const cell of cellCache){clearCube(cell);cell.classList.remove('rolling')}g=makeGame(n);history=[];g.log=['対戦スタート'];render();schedule()}
+const snapshot=()=>history.push(JSON.stringify(g));
+function addLog(t){g.log.unshift(t);g.log=g.log.slice(0,30)}
+function act(i){if(locked)return;let p=g.t;if(g.over)return;let valid=moves(g).find(m=>m.i===i);if(!valid)return;snapshot();const m=play(g,i);
+addLog(names[p]+'：'+String.fromCharCode(65+i%8)+(1+(i>>3))+(m.revive?' に復活':' ／ '+m.flips.length+'個反転'));animateTurn(m)}
+function autoPass(){let p=g.t;snapshot();if(pass(g)){addLog(names[p]+'：パス');render();schedule()}}
+function schedule(){clearTimeout(timer);if(locked)return;if(g.over){timer=setTimeout(showResult,600);return}if($('setup').open||$('help').open||$('result').open)return;const available=moves(g);const token=gameToken;if(!available.length){timer=setTimeout(()=>{if(token===gameToken)autoPass()},850);return}if(types[g.t]==='cpu'){timer=setTimeout(()=>{if(token===gameToken)act(cpuChoose(available).i)},520)}}
+function cpuChoose(available){if(difficulty==='easy')return available[Math.floor(Math.random()*available.length)];const p=g.t;const score=m=>{const r=m.i>>3,c=m.i%8,corner=(r===0||r===7)&&(c===0||c===7),edge=r===0||r===7||c===0||c===7;let s=(corner?90:edge?15:0)+m.flips.length*(difficulty==='hard'?1:3)+Math.random();for(const [rr,cc] of [[0,0],[0,7],[7,0],[7,7]])if(Math.max(Math.abs(r-rr),Math.abs(c-cc))===1&&g.b[rr*8+cc]===-1)s-=difficulty==='hard'?24:8;if(difficulty==='hard'){const sim=JSON.parse(JSON.stringify(g));play(sim,m.i);s-=moves(sim).length*.8;for(let q=0;q<g.n;q++)if(q!==p)s-=moves(sim,q).filter(x=>[0,7,56,63].includes(x.i)).length*12}return s};return available.map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s)[0].m}
+// Keep all 64 cells and existing cubes mounted. Only changed stones turn.
+const cellCache=[], reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const boardEl=$('board');let cubeSize=42;
+function sizeCubes(){const w=cellCache[0]?.clientWidth;if(!w)return;const size=Math.max(13,Math.floor(w*.76));cubeSize=size;boardEl.style.setProperty('--cube-size',size+'px');boardEl.style.setProperty('--cube-depth',(size/2)+'px')}
+function initBoard(){for(let i=0;i<64;i++){const cell=document.createElement('button');cell.className='cell cursor-interaction';cell.addEventListener('click',()=>act(i));const dot=document.createElement('span');dot.className='dot';dot.hidden=true;cell.append(dot);boardEl.append(cell);cellCache.push(cell)}sizeCubes();if('ResizeObserver' in window)new ResizeObserver(sizeCubes).observe(boardEl);else window.addEventListener('resize',sizeCubes)}
+function makeCube(cell,p){const shadow=document.createElement('span');shadow.className='cube-shadow';
+const stage=document.createElement('span');stage.className='cube-stage';stage.setAttribute('aria-hidden','true');
+const view=document.createElement('span');view.className='cube-view';const solid=document.createElement('span');solid.className='cube-solid instant';solid.style.setProperty('--roll',(-90*p)+'deg');
+for(let face=0;face<6;face++){let side=document.createElement('span');side.className='cube-face face'+face;solid.append(side)}view.append(solid);stage.append(view);
+const shield=document.createElement('span');shield.className='cube-shield';cell.append(shadow,stage,shield);cell._cube={stage,solid,shadow,shield,color:p,angle:-90*p,animation:null};return cell._cube}
+function rollCube(cell,p,delay=0){const cube=cell._cube;if(cube.color===p)return;
+const canonical=-90*p;let diff=((canonical-cube.angle+180)%360+360)%360-180;
+// Nearest quarter/half-turn, keeping the exact six-face orientation continuous.
+if(diff===-180)diff=180;cube.angle+=diff;cube.color=p;cube.solid.style.transitionDelay=delay+'ms';cube.solid.classList.remove('instant');cube.solid.style.setProperty('--roll',cube.angle+'deg');
+if(!reduceMotion.matches&&cube.stage.animate){cube.animation?.cancel();cell.classList.add('rolling');const lift=Math.round(cubeSize*.22);const a=cube.stage.animate([{transform:'translateY(-3%)'},{transform:'translateY(-'+lift+'px)',offset:.47},{transform:'translateY(-3%)'}],{duration:260,delay,easing:'ease-in-out'});cube.animation=a;a.onfinish=()=>{if(cube.animation===a){cell.classList.remove('rolling');cube.animation=null}}}}
+function clearCube(cell){if(!cell._cube)return;const c=cell._cube;c.animation?.cancel();c.stage.remove();c.shadow.remove();c.shield.remove();cell._cube=null}
+function render(){const cs=counts(g),legal=moves(g),map=new Map(legal.map(m=>[m.i,m])),isCPU=types[g.t]==='cpu',filled=64-g.b.filter(v=>v===-1).length;
+for(let i=0;i<64;i++){const cell=cellCache[i],m=map.get(i),p=g.b[i];cell.disabled=g.over||isCPU||!m;cell.setAttribute('aria-label',String.fromCharCode(65+i%8)+(1+(i>>3))+' '+(p>=0?colors[p]+'の石':m?'配置可能':'空き'));cell.classList.toggle('last',i===g.last);cell.classList.toggle('occupied',p>=0);cell.classList.toggle('protected',g.protected.includes(i));cell.classList.toggle('legal',p<0&&!!m&&!g.over);cell.classList.toggle('revive',p<0&&!!m&&m.revive&&!g.over);
+const dot=cell.firstElementChild;dot.hidden=!(p<0&&m&&!g.over);
+if(p>=0){if(cell._cube){rollCube(cell,p,delays.get(i)||0)}else{const cube=makeCube(cell,p);if(i===g.last&&!reduceMotion.matches&&cube.stage.animate)cube.stage.animate([{transform:'translateY(-13px) scale(.8)',opacity:.45},{transform:'translateY(-3%) scale(1)',opacity:1}],{duration:135,easing:'ease-in'});}}
+else{clearCube(cell);cell.classList.remove('rolling')}}
+
+$('turnstone').className='stone mini p'+g.t;$('turnname').textContent=g.over?'対戦終了':names[g.t]+' の番';$('turnsub').textContent=g.over?'最終結果':isCPU?'CPUが考え中…':colors[g.t]+'の石を置いてください';$('count').textContent=filled+' / 64 マス';$('scores').replaceChildren();$('percent').replaceChildren();for(let p=0;p<g.n;p++){let row=document.createElement('div');row.className='score'+(!g.over&&g.t===p?' active':'');let stone=document.createElement('span');stone.className='stone mini p'+p;let div=document.createElement('div'),name=document.createElement('div');name.className='name';name.textContent=names[p];let meta=document.createElement('div');meta.className='meta';meta.textContent=(types[p]==='cpu'?'CPU':'プレイヤー')+(cs[p]===0?' ・ 復活待ち':g.protected.some(i=>g.b[i]===p)?' ・ 保護中':'');div.append(name,meta);let num=document.createElement('div');num.className='num';num.textContent=cs[p];row.append(stone,div,num);$('scores').append(row);let bar=document.createElement('i');bar.style.width=(cs[p]/64*100)+'%';bar.style.background=palette[p];$('percent').append(bar)}
+$('status').textContent=g.over?'対戦終了。最多の石を持つ人が勝利！':cs[g.t]===0?'復活チャンス！ 金色の輪のマスに石を置けます。':legal.length===0?'置ける場所がありません。自動パスします。':legal.length+'か所に配置できます。';$('status').classList.toggle('shieldtext',!g.over&&cs[g.t]===0);$('undo').disabled=!history.length;$('log').replaceChildren();g.log.forEach(t=>{let d=document.createElement('div');d.textContent=t;$('log').append(d)})}
+let announced=-1;
+function finishChime(){
+ if(announced===gameToken)return;
+ announced=gameToken;
+ if(!enabled||!ac)return;
+ try{
+ const t=ac.currentTime+.012;
+ for(const [hz,vol,decay] of [[523.25,.106,1.6],[659.26,.075,1.38],[783.99,.085,1.55],[1046.5,.06,1.25],[1050,.023,1.13],[1574,.041,.75],[2450,.029,.27],[3280,.018,.15]]){
+ const tone=ac.createOscillator(),amp=ac.createGain();
+ tone.type='sine';tone.frequency.value=hz;
+ amp.gain.setValueAtTime(0,t);
+ amp.gain.linearRampToValueAtTime(vol,t+.007);
+ amp.gain.exponentialRampToValueAtTime(.0001,t+decay);
+ tone.connect(amp);amp.connect(ac.destination);
+ playing.add(tone);
+ tone.onended=()=>{playing.delete(tone);tone.disconnect();amp.disconnect()};
+ tone.start(t);tone.stop(t+decay+.01);
+ }
+ }catch{}
+}
+
+function showResult(){if(!g.over||$('setup').open||$('help').open)return;let cs=counts(g),max=Math.max(...cs);$('winner').textContent=names.slice(0,g.n).filter((_,i)=>cs[i]===max).join('・')+' 勝利！';$('ranking').replaceChildren();cs.map((count,p)=>({count,p})).sort((a,b)=>b.count-a.count).forEach(({count,p})=>{let d=document.createElement('div');d.className='settingrow';let stone=document.createElement('span');stone.className='stone mini p'+p;let name=document.createElement('label');name.textContent=names[p];let b=document.createElement('b');b.textContent=count+' 個';d.append(stone,name,b);$('ranking').append(d)});if(!$('result').open){$('result').showModal();finishChime()}}
+function openSetup(){clearTimeout(timer);if($('result').open)$('result').close();$('players').value=g.n;$('difficulty').value=difficulty;configRows();$('setup').showModal()}
+$('settings').onclick=openSetup;$('players').onchange=configRows;$('cancel').onclick=()=>{$('setup').close();schedule()};$('start').onclick=()=>{let n=+$('players').value;for(let p=0;p<n;p++){names[p]=$('name'+p).value.trim()||colors[p];types[p]=$('type'+p).value}difficulty=$('difficulty').value;try{localStorage.setItem('quadflip-config',JSON.stringify({types,names,difficulty,n}))}catch{}$('setup').close();start(n)};
+$('rules').onclick=()=>{clearTimeout(timer);$('help').showModal()};$('closeHelp').onclick=()=>{$('help').close();schedule()};$('review').onclick=()=>$('result').close();$('again').onclick=openSetup;for(const d of [$('setup'),$('help')])d.addEventListener('cancel',e=>{e.preventDefault();d.close();schedule()});$('undo').onclick=()=>{if(!history.length)return;resetFX();clearTimeout(timer);gameToken++;g=JSON.parse(history.pop());while(types[g.t]==='cpu'&&history.length&&types.slice(0,g.n).includes('human'))g=JSON.parse(history.pop());render();schedule()};initBoard();start(config&&[2,3,4].includes(config.n)?config.n:4);
+
+
+})();
+</script>
+</div>
+</body></html>
