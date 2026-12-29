@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101528"><title>ゲーム広場 | P-LAYOUT</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101528;color:#f8f9ff;font-family:system-ui,-apple-system,sans-serif}main{max-width:1100px;margin:auto;padding:32px 5% 60px}header,nav,.line,footer{display:flex;align-items:center;gap:10px}header{font:900 17px system-ui;letter-spacing:.12em}header i{display:grid;grid-template-columns:repeat(2,9px);gap:3px;transform:rotate(-10deg)}header b{height:9px;background:#c5ff79;border-radius:2px}header b:nth-child(2){background:#8f9eff}header b:nth-child(3){background:#ff946a}h1{font-size:clamp(29px,4vw,42px);margin:32px 0 18px}nav{flex-wrap:wrap;margin-bottom:22px}button,a{color:inherit;font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}button{background:#202843;border:0;border-radius:24px;padding:11px 18px;font-size:14px;font-weight:650}button[aria-pressed=true]{background:#c5ff79;color:#152214}section{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}article{grid-column:span 2;background:#1b223b;border-radius:20px;overflow:hidden;box-shadow:0 6px 16px #08091738}article:nth-child(-n+2){grid-column:span 3}article:hover{background:#263052}a{display:block;height:100%}.art{display:grid;place-items:center;aspect-ratio:1.84;position:relative;overflow:hidden}.art img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}.line{justify-content:space-between;padding:16px 18px}h2{margin:0;font-size:clamp(16px,2vw,20px);letter-spacing:.015em}small{display:block;color:#bdc7df;font-size:13px;margin-top:5px}.play{flex:none;border-radius:50%;background:#c5ff79;color:#141e21;display:grid;place-items:center;width:36px;height:36px;padding-left:2px;font-size:14px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:45%;transform:perspective(440px) rotateX(28deg) rotateZ(-19deg);padding:3%;background:#104639;box-shadow:0 9px #092f26,0 22px 36px #031b2266;border-radius:10px}.tiles i{aspect-ratio:1;border-radius:19%;background:linear-gradient(145deg,#ffffff45,transparent 60%),var(--c);box-shadow:0 4px #0006,inset 0 -3px #0002}.big{font-size:clamp(52px,8vw,90px);filter:drop-shadow(0 10px 6px #0003);transform:rotate(-8deg)}.art strong{font-size:24px;text-shadow:0 2px 6px #0006}#stage{position:fixed;inset:0;background:#101528;z-index:4}#stage:not([hidden]){display:flex;flex-direction:column}footer{padding:calc(env(safe-area-inset-top) + 5px) 10px 5px;justify-content:space-between;font-size:13px}footer a{height:auto;padding:8px}footer button{padding:8px 14px}iframe{width:100%;flex:1;border:0;min-height:0}body:has(#stage:not([hidden])){overflow:hidden}
+@media(max-width:800px){section{grid-template-columns:repeat(2,1fr);gap:14px}section article:nth-child(n){grid-column:span 1}.line{padding:12px}.play{width:30px;height:30px}}@media(max-width:530px){main{padding:22px 16px}section{grid-template-columns:1fr}h1{margin-top:22px}button{padding:10px 14px}.art{aspect-ratio:2.13}.big{font-size:76px}.line{padding:14px 16px}h2{font-size:19px}}
+</style>
+<main><header><i><b></b><b></b><b></b><b></b></i>P-LAYOUT</header><h1>ゲーム広場</h1>
+<nav aria-label="ゲームの種類"><button aria-pressed="true">すべて</button><button aria-pressed="false">ボードゲーム</button><button aria-pressed="false">学習ゲーム</button></nav><section></section></main>
+<div id="stage" hidden><footer><button id="back">一覧に戻る</button><span id="name"></span><a id="direct">直接開く ↗</a></footer></div>
+<script>
+const base='https://takasig3.github.io/',wa='kaiju-eiken-game/';
+const games=[
+['life','LIFE TRAIL','人生すごろく','life-trail-board/','🌴🚙','linear-gradient(145deg,#2088ce,#70dbbd)','life-trail-board/title-art.webp'],
+['quad','QUAD FLIP 3D','2〜4人で遊ぶ4色リバーシ',wa+'quad-flip/','','radial-gradient(ellipse at top,#52ce96,#105348)'],
+['obake','おばけ屋敷','恐怖のすごろく','obake-yashiki/','🏚️👻','radial-gradient(circle at 65% 28%,#dfb678 0 11%,#674b85 12%,#271c4e 69%)'],
+['word','Word Arrow','ことばの学習パズル',wa,'🧩','linear-gradient(130deg,#ec7856,#953590)',wa+'word-arrow-title.webp'],
+['quest','Word Arrow Quest','英語で進む冒険アクション',wa+'word-arrow-quest.html','🏃⚔️','linear-gradient(#579cf4,#a2e2ff 65%,#78c755 66% 78%,#357448 79%)']];
+const $=s=>document.querySelector(s),stage=$('#stage');
+games.forEach(([id,title,sub,url,symbol,bg,img],i)=>{
+ const card=document.createElement('article');
+ card.innerHTML='<a href="#'+id+'"><div class="art" aria-hidden="true"><span class="big">'+symbol+'</span></div><div class="line"><div><h2>'+title+'</h2><small>'+sub+'</small></div><span class="play" aria-hidden="true">▶</span></div></a>';
+ const art=card.querySelector('.art');art.style.background=bg;
+ if(img){let cover=new Image();cover.alt='';cover.onload=()=>art.append(cover);cover.src=base+img}
+ if(id==='quad'){let tiles=document.createElement('div');tiles.className='tiles';for(let n of '0123230110323210'){let tile=document.createElement('i');tile.style.setProperty('--c',['#212632','#f7f5e7','#e64648','#468ded'][n]);tiles.append(tile)}art.replaceChildren(tiles)}
+ $('section').append(card)
+});
+const filters=[...document.querySelectorAll('nav button')];filters.forEach((b,k)=>b.onclick=()=>{filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));[...$('section').children].forEach((c,i)=>c.hidden=k===1?i>=3:k===2?i<3:false)});
+function route(){
+ const game=games.find(x=>x[0]===location.hash.slice(1));stage.querySelector('iframe')?.remove();stage.hidden=!game;if(!game){document.title='ゲーム広場 | P-LAYOUT';return}
+ const frame=document.createElement('iframe');frame.title=game[1];frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;frame.src=base+game[3];$('#direct').href=frame.src;$('#name').textContent=game[1];document.title=game[1]+' | P-LAYOUT';stage.append(frame);
+}
+$('#back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};window.addEventListener('hashchange',route);route();
+</script></html>
