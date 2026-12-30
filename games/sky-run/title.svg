@@ -1,21 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 224">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260">
 <defs>
-<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffce1"/><stop offset=".22" stop-color="#fff470"/><stop offset=".49" stop-color="#ffbf13"/><stop offset=".5" stop-color="#ef7911"/><stop offset=".85" stop-color="#ffdb30"/><stop offset="1" stop-color="#fffbaa"/></linearGradient>
-<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#aafaff"/><stop offset=".4" stop-color="#377bba"/><stop offset="1" stop-color="#0b2041"/></linearGradient>
-<linearGradient id="silk" x2="0" y2="1"><stop stop-color="#ff7443"/><stop offset=".32" stop-color="#f43723"/><stop offset="1" stop-color="#871134"/></linearGradient>
-<path id="w" d="M168 111L3 81l47 45 94 20-102-9 42 30 101 14Z"/>
-<path id="r" d="M204 31L85 21l24 29-24 20 109 6Z"/>
-<path id="line" d="M38 166Q320 132 602 166"/>
-<path id="band" d="M166 58Q320 26 474 58"/>
-<g id="letters"><text font-family="Georgia,DejaVu Serif,serif" font-weight="bold" font-size="108"><textPath href="#line" startOffset="50%" text-anchor="middle" textLength="508" lengthAdjust="spacingAndGlyphs">SKY RUN</textPath></text></g>
+<linearGradient id="blue" x2="0.25" y2="1"><stop stop-color="#125cda"/><stop offset="1" stop-color="#08174c"/></linearGradient>
+<linearGradient id="hot" x2="0.3" y2="1"><stop stop-color="#fff34c"/><stop offset="1" stop-color="#ff7800"/></linearGradient>
+<linearGradient id="cold" x2=".1" y2="1"><stop stop-color="white"/><stop offset=".6" stop-color="white"/><stop offset="1" stop-color="#73efff"/></linearGradient>
+<pattern id="check" width="30" height="30" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h15v15H0zM15 15h15v15H15z"/></pattern>
+<g id="type" font-family="Arial,Helvetica,sans-serif" font-size="146" font-weight="1000" letter-spacing="-9" stroke-linejoin="round">
+<text x="16" y="181" textLength="320" lengthAdjust="spacingAndGlyphs">SKY</text>
+<text x="338" y="181" textLength="335" lengthAdjust="spacingAndGlyphs">RUN</text></g>
 </defs>
-<g stroke="#14254e" stroke-width="6" stroke-linejoin="round"><g fill="url(#steel)"><use href="#w"/><use href="#w" transform="translate(640) scale(-1 1)"/></g>
-<path d="M65 79Q320 45 575 79L557 172 380 179 320 217 260 179 83 172Z" fill="#11305b" stroke="#e3a02e"/>
-<path d="M109 170L320 201 530 170 367 175 320 184 274 175Z" fill="url(#gold)" stroke-width="2"/>
-<g fill="url(#silk)" stroke="#641436" stroke-width="4"><use href="#r"/><use href="#r" transform="translate(640) scale(-1 1)"/><path d="M148 27Q320 -9 492 27L480 77Q320 46 160 77Z" stroke="#ffda61"/></g>
-<text fill="#fff6cf" font-family="Georgia,serif" font-size="32" font-weight="bold" letter-spacing="3" stroke="#862024" stroke-width="3" paint-order="stroke"><textPath href="#band" startOffset="50%" text-anchor="middle">WORD ARROW</textPath></text>
-<g paint-order="stroke"><use href="#letters" transform="translate(0 10)" fill="#693115" stroke="#051935" stroke-width="15"/><use href="#letters" transform="translate(0 6)" fill="#ad4914" stroke="#77310b" stroke-width="8"/><use href="#letters" fill="url(#gold)" stroke="#ffea77" stroke-width="4"/></g>
-<path d="M295 183L320 166 345 183 320 208Z" fill="#1ddffe" stroke="#ffd752"/><path d="M320 170L340 183 320 202Z" fill="#2167e1" stroke="none"/>
-</g>
-<path fill="white" d="M113 63l4 19 17 4-17 4-4 20-4-20-16-4 16-4ZM502 113l3 14 13 3-13 3-3 14-3-14-13-3 13-3Z"/>
-</svg>
+<g transform="translate(60 13) rotate(-6 330 130) skewX(-15)">
+<path fill="#ff404a" d="M-15 163L674 91l-49 115-603 3 52-20z"/>
+<path fill="url(#blue)" d="M-20 80L270 62l5-36h204l-2 30 202 9-20 39-1 75-67 16-559 3 25-29-68-13 72-9 22-36z" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<path fill="url(#check)" d="M179 32h78v30h-78zM491 32h78v30h-78z"/>
+<text x="375" y="55" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" font-size="23" letter-spacing="3" textLength="181" lengthAdjust="spacingAndGlyphs">WORD ARROW</text>
+<use href="#type" stroke="#fff" stroke-width="28" fill="none"/><use href="#type" stroke="#0a205a" stroke-width="19" transform="translate(0 5)"/>
+<use href="#type" fill="url(#cold)" stroke="#0a205a" stroke-width="10" paint-order="stroke"/>
+<text x="338" y="181" font-family="Arial,Helvetica,sans-serif" font-size="146" font-weight="1000" letter-spacing="-9" textLength="335" lengthAdjust="spacingAndGlyphs" fill="url(#hot)">RUN</text>
+<path d="M178 213h416l-43 10H294z" fill="#02e5ff"/>
+</g></svg>

@@ -1,0 +1,18 @@
+body.home #hp,body.home #dist,body.home #gold,body.home #sub,body.home #tip{display:none}
+body.home header{justify-content:flex-end;gap:7px}
+body.home #menu{top:2%;width:100%}
+body.home #logo{width:min(82vw,93vh,800px);filter:drop-shadow(0 6px 5px #11326e55)}
+#garage{position:absolute;bottom:max(11px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1.14fr;width:min(94%,740px);align-items:stretch;gap:8px;padding:10px;border-radius:26px;background:#071639e8;box-shadow:0 9px 28px #09204855;border:1px solid #ffffff50}
+#garage button,#homeBtn{border-radius:16px;box-shadow:none;font-size:clamp(14px,1.9vw,19px);background:#213759;border:2px solid transparent;padding:10px 2px;letter-spacing:0}
+#garage small{display:block;font-size:12px;margin-top:3px;font-weight:700}
+#garage button[aria-pressed=true]{background:#24e2ff;color:#071946;border-color:#fff}
+#garage #fire[aria-pressed=true]{background:#ff6541;color:white}
+#garage #start{position:static;grid-column:3;grid-row:1;background:#ffdf30;color:#091e53;font-weight:1000;border-radius:50px;font-size:clamp(17px,2vw,22px)}
+#record{align-self:center;grid-column:1/3;font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
+#garage #ghost{min-height:32px;font-size:13px;padding:4px}
+#homeBtn{position:absolute;top:62%;padding:8px 24px}
+#pace{position:absolute;left:16px;top:76px;background:#0c265ebd;color:#95faff;border-radius:30px;padding:4px 11px;font-size:12px}
+#pace:empty{display:none}
+#help{overflow:auto;max-height:88vh;touch-action:pan-y}#help *{touch-action:pan-y}
+@media(max-width:600px) and (orientation:portrait){body.home #menu{top:10%}body.home #logo{width:98vw}#garage{grid-template-columns:1fr 1fr}#garage #start{grid-row:3;grid-column:1/3}#record{grid-column:1;font-size:11px}#garage #ghost{grid-column:2}}
+@media(max-height:520px){#garage{width:96%;padding:5px;gap:4px;bottom:5px}#garage button{padding:3px;font-size:14px}#garage small{font-size:10px}#garage #ghost{min-height:25px}#homeBtn{top:50%;left:5%}body.home #logo{width:76vh}}

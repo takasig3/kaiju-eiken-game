@@ -7,6 +7,7 @@
 .sky:before,.sky:after{content:"";position:absolute;inset:0}
 .sky:before{background:linear-gradient(#62dbff 40%,#2864b0 81%,#3ac887 82%,#09746b);clip-path:polygon(0 46%,9% 66%,16% 57%,32% 79%,40% 70%,54% 83%,71% 67%,78% 73%,91% 45%,100% 62%,100% 100%,0 100%)}
 .sky:after{background:linear-gradient(135deg,transparent 47%,#ffcf32 47% 50%,transparent 50%) left/50% 100% no-repeat,linear-gradient(225deg,transparent 47%,#ffcf32 47% 50%,transparent 50%) right/50% 100% no-repeat,repeating-linear-gradient(#fff5ca 0 19%,#d38a53 20% 22%);top:76%;clip-path:polygon(45% 0,55% 0,88% 100%,12% 100%)}
+@media(min-width:801px){section article:nth-child(-n+2){grid-column:span 3}}
 </style>
 <main><header><i><b></b><b></b><b></b><b></b></i>P-LAYOUT</header><h1>ゲーム広場</h1>
 <nav aria-label="ゲームの種類"><button aria-pressed="true">すべて</button><button aria-pressed="false">ボードゲーム</button><button aria-pressed="false">学習ゲーム</button></nav><section></section></main>
@@ -18,21 +19,19 @@ const games=[
 ['quad','QUAD FLIP 3D','2〜4人で遊ぶ4色リバーシ',wa+'quad-flip/','','radial-gradient(ellipse at top,#52ce96,#105348)'],
 ['obake','おばけ屋敷','恐怖のすごろく','obake-yashiki/','🏚️👻','radial-gradient(circle at 65% 28%,#dfb678 0 11%,#674b85 12%,#271c4e 69%)','obake.webp'],
 ['word','Word Arrow','ことばの学習パズル',wa,'🧩','linear-gradient(130deg,#ec7856,#953590)',wa+'word-arrow-title.webp'],
-['climb','Word Arrow Quest 縦版','縦スクロールで登る全3面・英語ボス戦',wa+'quest-climb.html','⚡','linear-gradient(#579cf4,#a2e2ff)',wa+'assets/stage-bg-01.webp'],
-['sky-run','SKY RUN 3D','ライボルトンと天空の街道','sky-run/','','radial-gradient(ellipse at 50% 80%,#fffcd4 0%,#83eaff 42%,#2473ee 100%)','sky-run/title.svg']];
+['sky-run','SKY RUN 3D','空を駆ける英語アクション','sky-run/','','radial-gradient(ellipse at 50% 80%,#fffcd4 0%,#83eaff 42%,#2473ee 100%)','sky-run/title.svg?v=2']];
 const $=s=>document.querySelector(s),stage=$('#stage');
 games.forEach(([id,title,sub,url,symbol,bg,img],i)=>{
  const card=document.createElement('article');
  card.innerHTML='<a href="#'+id+'"><div class="art" aria-hidden="true"><span class="big">'+symbol+'</span></div><div class="line"><div><h2>'+title+'</h2><small>'+sub+'</small></div><span class="play" aria-hidden="true">▶</span></div></a>';
  const art=card.querySelector('.art');art.style.background=bg;
  if(img){let cover=new Image();cover.alt='';cover.onload=()=>art.append(cover);if(id==='sky-run'){art.classList.add('sky');cover.src=img}else if(id==='life'||id==='obake'){cover.style.objectPosition='center top';cover.src=new URL(img,location.href).href}else cover.src=base+img}
- if(id==='climb'){const logo=document.createElement('strong');logo.textContent='WORD ARROW QUEST';logo.style.cssText='position:relative;font:1000 clamp(18px,2vw,28px) system-ui;color:#ffef75;text-shadow:0 3px #153755,0 0 6px #153755;transform:rotate(-4deg);background:#123650cc;padding:6px 12px;border-radius:12px';art.append(logo)}
  if(id==='quad'){let tiles=document.createElement('div');tiles.className='tiles';for(let n of '0123230110323210'){let tile=document.createElement('i');tile.style.setProperty('--c',['#212632','#f7f5e7','#e64648','#468ded'][n]);tiles.append(tile)}art.replaceChildren(tiles)}
  $('section').append(card)
 });
 const filters=[...document.querySelectorAll('nav button')];filters.forEach((b,k)=>b.onclick=()=>{filters.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));[...$('section').children].forEach((c,i)=>c.hidden=k===1?i>=3:k===2?i<3:false)});
 function route(){
- const game=games.find(x=>x[0]===(location.hash==='#quest'?'sky-run':location.hash.slice(1)));stage.querySelector('iframe')?.remove();stage.hidden=!game;if(!game){document.title='ゲーム広場 | P-LAYOUT';return}
+ const game=games.find(x=>x[0]===(['#quest','#climb'].includes(location.hash)?'sky-run':location.hash.slice(1)));stage.querySelector('iframe')?.remove();stage.hidden=!game;if(!game){document.title='ゲーム広場 | P-LAYOUT';return}
  const frame=document.createElement('iframe');frame.title=game[1];frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;frame.src=game[0]==='sky-run'?game[3]:base+game[3];$('#direct').href=frame.src;$('#name').textContent=game[1];document.title=game[1]+' | P-LAYOUT';stage.append(frame);
 }
 $('#back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};window.addEventListener('hashchange',route);route();

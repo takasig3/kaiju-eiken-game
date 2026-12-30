@@ -96,26 +96,58 @@ if(night)for(let i=0;i<210;i++){let u=(71*i+154*sin(i*73)+1600)%1600,v=(i*113)%2
 for(let k=0;k<3;k++){
 for(let i=0;i<26;i++){
 let u=i*69+29*cos(i*11+k),v=150+81*k+136*abs(cos(i*11+k)),width=91+43*sin(i*4)
-c.fillStyle=[sky+'41',sky+'6a',sky+'a1'][k];c.beginPath();c.moveTo(u-width,600);c.lineTo(u-width*.25,v+24);c.lineTo(u,v);c.lineTo(u+width*.29,v+37);c.lineTo(u+width*1.72,600);c.fill();
-c.fillStyle='#ffffff2a';c.beginPath();c.moveTo(u,v);c.lineTo(u-32,v+137);c.lineTo(u-17,v+87);c.lineTo(u+25,v+78);c.fill()
+let fog=c.createLinearGradient(u,v,u,520)
+fog.addColorStop(0,[sky+'76',sky+'aa',sky+'ce'][k]);fog.addColorStop(1,horizon+'55');c.fillStyle=fog
+c.beginPath();c.moveTo(u-width,550);c.bezierCurveTo(u-width*.45,v+170,u-width*.38,v,u,v)
+c.bezierCurveTo(u+width*.45,v,u+width*.35,v+130,u+width*1.83,550);c.fill()
+c.fillStyle='#ffffff32';c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u-10,v+74,u-53,v+138);c.quadraticCurveTo(u+31,v+6,u,v);c.fill()
 }}
-for(let j=0;j<32;j++){let u=60*j+sin(25*j)*86,v=j%3?375+cos(j)*70:157+cos(j)*106;
-for(let n=0;n<5;n++)spot(u+35*n,v-11*sin(n),34+8*sin(n),19+10*sin(n),night?'#c3eaff42':'#fffbe4a8')}
+for(let j=0;j<23;j++){let u=86*j+sin(25*j)*86,v=j%3?335+cos(j)*68:129+cos(j)*100
+for(let n=0;n<9;n++){
+ let r=18+28*sin(n*.39),Y=v-.53*r,X=u+19*n
+ let puff=c.createLinearGradient(X,Y-r,X,Y+r)
+ puff.addColorStop(0,night?'#cceeff88':'#ffffffed');puff.addColorStop(1,night?'#90c8ff00':'#caf0ff08')
+ spot(X,Y,r*1.25,r,puff)
+}}
 cv.style.background='center center / 100% 100% no-repeat url('+layer.toDataURL()+')'
 txt($('#region'),name)
 }
+// Turn a radius/height profile into a shaded surface with fewer sides at distance.
+function lathe(x,y,z,profile,color){
+ const n=z<18?22:z<40?14:9
+ let prev
+ for(let [r,h,tint] of profile){
+  let ring=[]
+  for(let j=0;j<n;j++){
+   let t=2*PI*j/n,u=cos(t),v=sin(t),k=tint*(.82-.18*u-.21*v)
+   ring.push([[x+r*u,y+h,z+r*v],(color>>16)*k/255,(color>>8&255)*k/255,(color&255)*k/255])
+  }
+  if(prev)for(let j=0;j<n;j++){
+   let q=(j+1)%n,a=prev[j],b=prev[q],c=ring[q],d=ring[j]
+   vert(...a);vert(...b);vert(...c);vert(...a);vert(...c);vert(...d)
+  }
+  prev=ring
+ }
+}
 function island(u,v,d,r,col,base){
-box(u,v-.55,d,r*2,1.1,r*1.95,base);box(u,v,d,r*2.11,.46,r*2.04,col)
-spike(u,v-.94,d,r,0,r,u+.36*r,v-r*2.1,d+.23*r,0x514568)
+ lathe(u,v,d,[[.09,-r*1.8,.48],[r*.76,-r*.6,.65],[r,-.42,.95],[r,-.08,1]],base)
+ lathe(u,v,d,[[r,-.15,.63],[1.06*r,.08,.95],[r,.31,1.18],[0,.33,1.12]],col)
 }
 function tower(u,v,d,h,r,roof,stone){
-box(u,v+h/2,d,r*2,h,r*2,stone)
-for(let j=0;j<2;j++)box(u,v+h*(.6+j*.39),d,r*2.25,r*.21,r*2.25,j?yellow:0xd68c50)
-spike(u,v+h,d,r*1.36,0,r*1.36,u,v+h+3.1*r,d,roof)
-for(let i of [-1,1]){
- box(u+.47*r*i,v+h*.79,d-r-.025,.36*r,.87*r,.08,0x2f3159)
- box(u+.47*r*i,v+h*.79,d-r-.08,.19*r,.57*r,.045,0xffda74)
-}
+ lathe(u,v,d,[[r*1.08,0,.76],[r,.4,1],[r,h-.4,1.18],[r*1.13,h,.76]],stone)
+ for(let a of [.56,.96])lathe(u,v,d,[[r,h*a-.12,.73],[r*1.13,h*a,1.25],[r*1.12,h*a+.13,1],[r,h*a+.17,.9]],yellow)
+ for(let i=0;i<3;i++){
+  let R=r*(1.48-i*.44)
+  lathe(u,v+h+i*r*.91,d,[[0,0,.5],[R,0,.6],[R,.11,1.24],[R*.86,.25,1],[i===2?.02:R*.56,r*1.26,1.18]],roof)
+ }
+ for(let i=-2;i<=2;i++){
+ let a=i*.69,X=u+r*sin(a),Z=d-r*cos(a)
+ group(X,v+h*.76,Z,-a)
+ box(0,0,0,.34*r,.66*r,.13,0x243471);smooth(0,.32*r,0,.17*r,.22*r,.085,0x243471,7)
+ box(0,0,-.08,.17*r,.49*r,.039,0xffde73)
+ trans=null
+ }
+ smooth(u,v+h+3.08*r,d,.14*r,.18*r,.14*r,yellow,8)
 box(u,v+h+3.31*r,d,.09,r, .09,yellow)
 let p=v+h+3.82*r;tri([u,p,d],[u+1.15*r,p-.25,d+.38*sin(time*4+d)],[u,p-.63*r,d],0xff384b)
 }
@@ -127,28 +159,34 @@ function scenery(k,d){
 let id=regionAt(k*4),[,a,b,c,roof,rock,moss]=regions[id],zone=id%5
 for(let s of [-1,1]){
 let n=k*5+s,m=sin(n*13),u=s*(9.75+m*1.38),h=4.7+2*cos(n*3.3),p=d+2
+if(d<24&&d> -4&&zone<2){
+ for(let j=0;j<3;j++){
+ let X=s*(6.45+.71*sin(n+j)),Z=p+j-.5
+ smooth(X,.16,Z,.72,.63+.22*cos(n+j),.89,j?0x36bb76:0x7dda39,8)
+ if(d<14)for(let f=-1;f<=1;f++)smooth(X+.26*f,.59+.1*cos(j+f),Z-.38,.115,.12,.14,[0xffec58,0xff7a9f,white][f+1],6)
+ }}
 if(k%3===0&&d> -7){
 island(u,-.34,p,3.19,moss,rock)
 if(zone===0){
 if(k%6===0){tower(u,0,p,h,1.36,roof,rock);box(u,.98,p-1.4,.97,2,.2,0x533455)
 for(let j of [-1,1])box(u+1.03*j,1.26,p-1.42,.14,2.55,.18,0x97403a)
 }else{
-box(u,1.07,p,.64,2.31,.68,0x773e33)
-for(let j=-1;j<2;j++)ball(u+j*1.06,3.04+(1-abs(j))*1.04,p+j*.3,1.46,1.8,1.5,j===0?0x97e43f:0x36b653,6)
+lathe(u,0,p,[[.55,0,.8],[.29,1,1],[.33,3,1]],0x964631)
+for(let j=-1;j<2;j++)smooth(u+j*1.06,3.04+(1-abs(j))*1.04,p+j*.3,1.46,1.8,1.5,j===0?0x97e43f:0x36b653,p<23?12:7)
 }}
 if(zone===1){
 let height=8+2*m;beam([u,-.3,p],[u+s*1.3,height,p],1.04,rock)
 for(let j=-1;j<2;j++){
 let end=u+s*j*2.65;beam([u+s*.5,3,p],[end,height-1,p+j],.48,rock)
-ball(end,height,p+j,3.22,2.66,3,id===1?[0x24b94d,0x65c638,0x17804f][j+1]:[0x154774,0x107982,0x13aba6][j+1],6)
+smooth(end,height,p+j,3.22,2.66,3,id===1?[0x24b94d,0x65c638,0x17804f][j+1]:[0x154774,0x107982,0x13aba6][j+1],p<24?13:7)
 beam([end,height-1,p],[end+.3*sin(time+n),height-4,p],.052,0x3aa752)
 ball(end+.3*sin(time+n),height-4,p,.23,.32,.23,light,5)
 }
-for(let j=0;j<3;j++){let r=.46+.16*j,U=u-s*(2+j*.49);box(U,r*.5,p+j,r*.58,r*1.8,r*.6,white);ball(U,r*1.42,p+j,r,.52*r,r,j?0xf54449:0x1ddff5,6);ball(U,r*1.79,p+j,r*.26,r*.21,r*.26,white,4)}
+for(let j=0;j<3;j++){let r=.46+.16*j,U=u-s*(2+j*.49);box(U,r*.5,p+j,r*.58,r*1.8,r*.6,white);smooth(U,r*1.42,p+j,r,.52*r,r,j?0xf54449:0x1ddff5,10);ball(U,r*1.79,p+j,r*.26,r*.21,r*.26,white,4)}
 }
 if(zone===2){
-for(let j=0;j<4;j++)box(u+s*.29*j,(j+.5)*h*.39-.38,p,5.26-j*.59,h*.39+.06,4.97-.5*j,[rock,0xe58a54,roof,0xffbf63][j])
-let r=u-2.6*s;box(r,1.51,p-1,.52,3,.58,0x237554)
+for(let j=0;j<4;j++)lathe(u+s*.29*j,j*h*.39-.38,p,[[2.6-j*.29,0,.7],[2.73-j*.3,.24,1],[2.51-j*.3,h*.39,1.22],[0,h*.39,1.1]],[rock,0xe58a54,roof,0xffbf63][j])
+let r=u-2.6*s;smooth(r,1.31,p-1,.39,1.82,.41,0x28a673,11)
 for(let j of [-1,1]){box(r+j*.43,1.35+j*.3,p-1,.9,.34,.36,0x258957);box(r+.82*j,1.75+j*.3,p-1,.36,.99,.36,0x31aa65)}
 }
 if(zone===3){
@@ -167,8 +205,8 @@ else if(zone===3)crystal(U,Y,p,9,2,ice)
 else spike(U,Y,p,4,0,4,U,13,p,rock)
 if(zone!==2){for(let j=-1;j<=1;j++){let a=U+j*.59;box(a,Y-7,p-4.36,.65,14,.31,j?0x36c9ee:0x6eeeff);box(a,Y-((time*5+j+9)%10),p-4.56,.085,2.8,.07,white)}}
 }
-if(k%10===2&&zone===0){let U=s*15,V=9+2*sin(time*.6+n);ball(U,V,p,2.19,2.71,2.19,0xff5048,8);box(U,V-3.94,p,1.22,.88,1.1,0x8a472c);for(let j of [-1,1])beam([U+j*.93,V-2,p],[U+j*.45,V-3.6,p],.071,ink)
-box(U,V-.13,p,4.28,.59,2.49,light)}
+if(k%10===2&&zone===0){let U=s*15,V=9+2*sin(time*.6+n);smooth(U,V,p,2.19,2.71,2.19,0xff5048,14);box(U,V-3.94,p,1.22,.88,1.1,0x8a472c);for(let j of [-1,1])beam([U+j*.93,V-2,p],[U+j*.45,V-3.6,p],.071,ink)
+lathe(U,V,p,[[2.14,-.55,.85],[2.21,-.3,1.12],[2.21,.29,1.19],[2.14,.54,.96]],light)}
 if(k%5===1&&d>=-2){let r=s*5.6
 box(r,1.35,p,.22,2.87,.23,0x473861)
 box(r,2.91,p,.59,.74,.59,light);spike(r,3.25,p,.49,0,.49,r,3.78,p,roof)

@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),cv=$('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false}),ctx=gl?null:cv.getContext('2d'),{sin,cos,abs,min,max,sqrt,PI}=Math,clamp=(x,l,h)=>min(h,max(l,x)),mix=(a,b,p)=>a+(b-a)*p;
-let W,H,camX,camY,camZ,pitch,scale,angle=0,roll=0,buf=new Float32Array(1400000),count=0,prog,buffer,trans=null;
+let W,H,camX,camY,camZ,pitch,scale,angle=0,roll=0,buf=new Float32Array(2500000),count=0,prog,buffer,trans=null;
 if(gl){
 prog=gl.createProgram()
 for(let [type,src] of [[gl.VERTEX_SHADER,`attribute vec3 p,col;varying vec3 rgb;uniform vec4 eye;uniform vec3 lens;
@@ -23,7 +23,8 @@ function ball(x,y,z,w,h,d,C,n=7){let ring;for(let i=0;i<=4;i++){let a=i*PI/4,ar=
 function beam(a,b,r,C){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||1,h=Math.hypot(dx,dz)||1;let m=abs(dy)/l>.999?[r,0,0]:[r*dz/h,0,-r*dx/h],n=[-m[2]*dy/l,(m[2]*dx-m[0]*dz)/l,m[0]*dy/l];let f=(p,s,t)=>point(...p.map((q,i)=>q+m[i]*s+n[i]*t)),A=[f(a,1,0),f(a,0,1),f(a,-1,0),f(a,0,-1)],B=[f(b,1,0),f(b,0,1),f(b,-1,0),f(b,0,-1)];for(let i=0;i<4;i++){let j=(i+1)%4;quad(A[i],A[j],B[j],B[i],C,1-i*.085)}quad(...B,C);quad(...A,C)}
 function project(x,y,z){let X=x-camX,Y=y-camY,Z=z-camZ,d=Z*cos(pitch)-Y*sin(pitch),v=Y*cos(pitch)+Z*sin(pitch);return [W/2+scale*(X*cos(roll)-v*sin(roll))/d,H/2-scale*(v*cos(roll)+X*sin(roll))/d,d]}
 function flush(){
-if(gl){gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(gl.getUniformLocation(prog,'eye'),camX,camY,camZ,pitch);gl.uniform3f(gl.getUniformLocation(prog,'lens'),2*scale/W,2*scale/H,roll);gl.bufferSubData(gl.ARRAY_BUFFER,0,buf.subarray(0,count));gl.drawArrays(gl.TRIANGLES,0,count/6)}
+if(gl){gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(gl.getUniformLocation(prog,'eye'),camX,camY,camZ,pitch);gl.uniform3f(gl.getUniformLocation(prog,'lens'),2*scale/W,2*scale/H,roll);gl.bufferSubData(gl.ARRAY_BUFFER,0,buf.subarray(0,count));gl.drawArrays(gl.TRIANGLES,0,ghostStart/6)
+if(count>ghostStart){gl.enable(gl.BLEND);gl.blendColor(0,0,0,.38);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);gl.drawArrays(gl.TRIANGLES,ghostStart/6,(count-ghostStart)/6);gl.disable(gl.BLEND)}}
 else raster()
 count=0}
 let screenImage,pixels,depth
@@ -38,9 +39,16 @@ let l=max(0,Math.ceil(min(x0,x1,x2))),r=min(w-1,Math.floor(max(x0,x1,x2))),u=max
 let det=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0);if(abs(det)<.0001)continue;
 let ax=(y2-y0)/det,ay=(x0-x2)/det,bx=(y0-y1)/det,by=(x1-x0)/det,iz=1/a[2],da=1/b[2]-iz,db=1/c[2]-iz
 let fog=clamp(((a[2]+b[2]+c[2])/3-22)/90,0,1),color=0xff000000|min(255,mix(buf[i+3]*255,214,fog))|(min(255,mix(buf[i+4]*255,237,fog))<<8)|(min(255,mix(buf[i+5]*255,255,fog))<<16)
+const shade=buf[i+3]!==buf[i+9]||buf[i+3]!==buf[i+15]||buf[i+4]!==buf[i+10]||buf[i+4]!==buf[i+16]||buf[i+5]!==buf[i+11]||buf[i+5]!==buf[i+17]
 for(let j=u;j<=v;j++){
 let A=ax*(l-x0)+ay*(j-y0),B=bx*(l-x0)+by*(j-y0),k=j*w+l;
-for(let q=l;q<=r;q++,k++,A+=ax,B+=bx){if(A<-.00001||B<-.00001||A+B>1.00001)continue;let Z=iz+A*da+B*db;if(Z>=depth[k]){depth[k]=Z;pixels[k]=color}}
+for(let q=l;q<=r;q++,k++,A+=ax,B+=bx){if(A<-.00001||B<-.00001||A+B>1.00001)continue;let Z=iz+A*da+B*db;if(Z>=depth[k]){depth[k]=Z;
+if(shade){
+ let C=1-A-B,F=(1-fog)*255
+ color=0xff000000|min(255,F*(C*buf[i+3]+A*buf[i+9]+B*buf[i+15])+214*fog)|(min(255,F*(C*buf[i+4]+A*buf[i+10]+B*buf[i+16])+237*fog)<<8)|(min(255,F*(C*buf[i+5]+A*buf[i+11]+B*buf[i+17])+255*fog)<<16)
+}
+if(i>=ghostStart){let bg=pixels[k];pixels[k]=0xff000000|(((color&0xfefefe)>>>1)+((bg&0xfefefe)>>>1))}
+else pixels[k]=color}}
 }}
 ctx.putImageData(screenImage,0,0)}
 const meshCache=new Map()

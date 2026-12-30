@@ -6,14 +6,15 @@ function txt(el,s){if(el.textContent!==s)el.textContent=s}
 function say(s,d=1.3){note.textContent=s;notice=d}
 function tone(f,d=.14,b=f*1.25,delay=0,type='sine'){if(!audio||!sound)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d)}
 function burst(X,Y,Z,n,C){for(let i=0;i<n;i++)particles.push({x:X,y:Y,z:Z,a:Math.random()*12-6,b:Math.random()*10,c:Math.random()*9-4,t:.28+Math.random()*.4,C:i%3?C:white})}
-function rai(){
-let title=state==='title',run=title?0:sin(trackTime*1.09),jump=y>baseY+.04&&!wall,bob=title?.035*sin(time*3):jump?0:.07*abs(run),dir=title?PI-.78+.16*sin(time):vx*.023+(attack>0?swipeSide*.52*sin(attack*11):0);
-let size=title?1.12:.6;group(x,y+bob+.67*size,0,dir,-wall*1.07-vx*.016,size);
+function rai(ghost=false){
+let ink=fireCat?0xb42a24:0x20203c,coal=fireCat?0xe24a19:0x30304e,yellow=fireCat?0xff8420:0xffce0a,ice=fireCat?0xffeb42:0x08edff
+let title=state==='title',run=title?0:sin(trackTime*1.09),jump=y>baseY+.04&&!wall,bob=title?.035*sin(time*3):jump?0:.07*abs(run),dir=title?PI-.48+.16*sin(time):vx*.023+(!fireCat&&attack>0?swipeSide*.52*sin(attack*11):0);
+let size=title?1.05:.6;group(x,y+bob+.67*size,0,dir,-wall*1.07-vx*.016,size);
 smooth(0,0,0,.39,.42,.76,ink,16);smooth(0,.06,-.31,.4,.38,.48,coal,14)
 for(let s of [-1,1]){
 for(let f of [-1,1]){
 let r=(jump?f*.64:s*f*run),u=s*.255,p=f*.41,dy=jump?.2:max(0,s*f*cos(trackTime*1.09))*.23*(title?0:1),knee=[u*1.2,-.27+dy*.5,p+r*.24+f*.12],paw=[u*1.16,-.55+dy,p+r*.43];
-if(f===1&&s===swipeSide&&attack>0){
+if(!fireCat&&f===1&&s===swipeSide&&attack>0){
 let t=1-attack/.48,k=sin(t*PI),end=[s*(.32+1.05*k*cos(PI*t)),.01+k*(1.52-1.88*t),.65+1.35*k];
 beam([u,0,p],end,.224,yellow);smooth(...end,.27,.24,.31,white,11)
 for(let i=-1;i<=1;i++)beam([end[0]+.13*i,end[1],end[2]+.19],[end[0]+.17*i,end[1]-.24,end[2]+.51],.063,ice)
@@ -22,26 +23,35 @@ smooth(u,-.03,p,.205,.22,.25,yellow);smooth(...knee,.154,.163,.181,ink,8);beam([
 beam([s*.31,.22,-.46],[s*.405,.01,-.21],.074,yellow);beam([s*.405,.01,-.21],[s*.4,.15,-.1],.066,light)
 }
 let swing=sin(time*7)*.1,tail=[[0,.1,-.59],[.13,.24,-.98],[.31+swing,.55,-1.16],[.08+swing,.54,-1.26],[.39+swing,.86,-1.34]];
+if(fireCat){
+ for(let i=0;i<8;i++){let r=.15+.034*sin(i);smooth(.22*sin(i*.52+time*3),.06+i*.112,-.58-i*.107,r,r*1.2,r,i<5?0xff5418:0xffd033,8)}
+ spike(.05,.8,-1.33,.17,0,.19,swing,1.38,-1.46,0xff6d12)
+}else{
 for(let i=1;i<tail.length;i++)beam(tail[i-1],tail[i],i<3?.11:.085,i===1?ink:yellow)
-beam(tail[3],tail[4],.046,light);
+beam(tail[3],tail[4],.046,light)}
 smooth(0,.28,.41,.55,.48,.46,white,16)
 for(let s of [-1,1]){
 for(let i=0;i<3;i++)spike(s*.32,.14+.16*i,.36,.18,.1,.25,s*(.54+.11*i),.02+i*.28,.07,white)
 }
 smooth(0,.73,.55,.59,.55,.55,ink,24);
 for(let s of [-1,1]){
+if(fireCat){
+ spike(s*.34,.95,.5,.28,0,.26,s*.6,1.67,.36,0xff6c1a)
+ spike(s*.34,1,.65,.19,0,.15,s*.56,1.54,.52,0xffec89)
+ smooth(s*.38,.5,.96,.17,.13,.105,white,10)
+}else{
 spike(s*.33,.88,.47,.27,0,.29,s*.85,1.42,.01,ink);spike(s*.36,.92,.43,.2,0,.18,s*.77,1.35,.03,yellow);
 beam([s*.4,1,.61],[s*.699,1.27,.22],.077,ice)
 spike(s*.32,.9,.43,.19,0,.17,s*.68,1.07,-.27,coal)
-spike(s*.27,1.05,.54,.2,0,.25,s*.52,1.36,-.1,yellow)
-beam([s*.21,.66,1.049],[s*.438,.79,.917],.109,white);smooth(s*.295,.68,1.09,.104,.122,.048,0x00c9fb);smooth(s*.293,.68,1.133,.059,.088,.027,ink)
+spike(s*.27,1.05,.54,.2,0,.25,s*.52,1.36,-.1,yellow)}
+beam([s*.21,.66,1.049],[s*.438,.79,.917],.109,white);smooth(s*.295,.68,1.09,.104,.122,.048,fireCat?0x61ebbb:0x00c9fb);smooth(s*.293,.68,1.133,.059,.088,.027,ink)
 smooth(s*.27,.715,1.16,.027,.032,.02,white,7);beam([s*.13,.745,1.095],[s*.49,.93,.87],.069,yellow)
 }
-spike(0,1.12,.5,.235,0,.34,0,1.63,-.19,ink);spike(0,1.14,.61,.11,0,.3,0,1.53,-.09,yellow);
-beam([0,1.24,.64],[0,.76,1.102],.103,yellow);smooth(0,.46,.94,.407,.218,.239,yellow,18);smooth(0,.52,1.18,.092,.054,.054,ink);
+if(!fireCat){spike(0,1.12,.5,.235,0,.34,0,1.63,-.19,ink);spike(0,1.14,.61,.11,0,.3,0,1.53,-.09,yellow);
+}else smooth(0,1.13,.7,.13,.22,.16,light,10);beam([0,1.24,.64],[0,.76,1.102],.103,yellow);smooth(0,.46,.94,.407,.218,.239,yellow,18);smooth(0,.52,1.18,.092,.054,.054,ink);
 smooth(0,.07,.861,.151,.198,.072,yellow);smooth(0,.07,.937,.092,.128,.05,ice)
-trans=null;
-slash()
+trans=null;if(ghost)return;
+if(fireCat)flame();else slash()
 if(boost>0||wall||air===2)for(let i=-1;i<2;i++){let u=x+i*.27;beam([u,y+.46,-.4],[u+i*.22,y+.32,-2.3+sin(i+time*22)*.53],.05,i?yellow:ice)}
 if(!gapAt(x,z)&&y<baseY+7)smooth(x,baseY+.042,0,title?.59:.35,.026,title?.85:.5,0x876c74,8)
 }
@@ -133,9 +143,9 @@ function fullGap(Z){return Math.floor(Z/120)%2===1}
 function gapAt(X,Z){return Z%120>=64&&Z%120<80&&(fullGap(Z)||abs(X)<2.72)}
 function takeoff(){return !launchSpeed&&!fallTime&&((z%120>=53.8&&z%120<64)||grace>0)}
 function leap(){
- let flight=1.47
+ let flight=fireCat?1.33:1.55
  launchSpeed=(85-z%120)/flight;vy=12*flight-y/flight+.19;air=2;wall=0;boost=1.32;grace=0
- tone(260,.55,1600);burst(x,y+.34,z,20,yellow);say('大ジャンプ！',.76)
+ tone(260,.55,1600);burst(x,y+.34,z,20,yellow);say('もう一度タップで上の道へ！',1.25)
 }
 function chasm(Z,d){
  let cliff=fullGap(Z),w=cliff?5.36:2.72
@@ -169,8 +179,10 @@ let start=Math.floor(z/4)*4,at=state==='title';
 for(let i=-3;i<24;i++){
 let k=start/4+i,d=k*4-z;
 land(k,d);scenery(k,d)}
+if(!at)skyway()
 for(let o of hazards){
 let d=o.z-z;if(d>82)break;if(at&&o.kind==='enemy')continue;if(o.done||d< -3&&o.kind!=='wall')continue
+if(o.upper&&!highRoad&&z%120>75)continue
 if(o.kind==='wall'){
 if(d< -o.len-6)continue;
 let u=o.x;for(let n=0;n<o.len;n+=4){let len=min(4,o.len-n);if(d+n+len> -3)box(u,2.37,d+n+len/2,.65,5,len+.01,0x144981)}
@@ -184,7 +196,7 @@ else if(o.kind==='quiz')hoops(o,d)
 if(at){monster({x:-3.08,z:0,species:7},2.6);monster({x:3.08,z:2,big:true,species:0},2.32)}
 for(let p of particles)box(p.x,p.y,p.z-z,.115,.13,.32,p.C)
 }
-function reset(){launchSpeed=fallTime=grace=0;baseY=sceneY=stairCam=0;
+function reset(){beginTrace();launchSpeed=fallTime=grace=0;baseY=sceneY=stairCam=0;
 z=x=y=vx=vy=wall=wallTime=air=shield=boost=attack=coins=score=notice=axis=trackTime=prevent=landing=combo=0;health=3;keys={};gate=target=null;hazards=[];particles=[];
 let qs=questionBank.flat().sort(()=>Math.random()-.5)
 function add(kind,x,z,y=0,extra={}){
@@ -210,21 +222,23 @@ for(let n=0;n<5;n++)add('coin',s*4.46,d+43+n*2.5,3.13)
 for(let n=0;n<9;n++){let t=(n+1)/10;add('coin',0,d+59+26*t,.8+25.93*t*(1-t))}
 if(!fullGap(d))for(let edge of [-3.94,3.94])for(let n=0;n<5;n++)add('coin',edge,d+65+n*3,.8)
 
+for(let n=0;n<7;n++)add('coin',0,d+85+n*2,deckHeight(85+n*2)+.85,{upper:true})
 let q=qs[i];add('quiz',0,d+108,0,{q,opts:q[1].slice().sort(()=>Math.random()-.5)})
 }
 hazards.sort((a,b)=>a.z-b.z);hud()
 }
 function choice(){return clamp(Math.round(x/3.33),-1,1)}
 function jump(){
-if(state!=='play'||fallTime||launchSpeed)return;
+if(state!=='play'||fallTime)return;
+if(launchSpeed){climb();return}
 if(takeoff()){leap();return}
 if(wall){target=null;vx=-wall*15;wall=0;prevent=.64;air=2;vy=12;boost=.85;say('壁キック！',.75);burst(x,y,z,18,ice)}
-else if(air<2){vy=air?11.2:10.25;air++;if(air===2){boost=.56;burst(x,y,z,12,yellow)}}else return;
+else if(air<2){vy=fireCat?(air?9:8.8):(air?12:11);air++;if(air===2){boost=.56;burst(x,y,z,12,yellow)}}else return;
 tone(290,.22,990)
 }
 function hit(o){o.done=true;score+=100;combo++;burst(o.x,1+floorAt(o.x,o.z),o.z,27,beasts[o.species][1]);tone(245,.19,48,0,'triangle');tone(755,.14,1330,.09);say(beasts[o.species][0]+'  +100',.86);boost=.36}
 function swing(){swipeSide*=-1;attack=.48;tone(1090,.112,85,0,'triangle');tone(580,.13,96,.055,'sawtooth')}
-function strike(){if(state!=='play'||attack>.14||gate||fallTime)return;swing();
+function strike(){if(state!=='play'||attack>.14||gate||fallTime)return;if(fireCat){breathe();return}swing();
 let o=hazards.find(o=>o.kind==='enemy'&&!o.done&&o.z>=z-.6&&o.z<z+5.5&&abs(o.x-x)<2.15&&abs(y-floorAt(o.x,o.z))<2.2);if(o)hit(o)}
 function solve(o,d){
  if(!gate&&d<22)showQuiz(o)
@@ -243,11 +257,12 @@ gate=o;txt($('#prompt'),o.q[0]);answers.replaceChildren();o.opts.forEach((s,i)=>
 function hud(){
 txt($('#hp'),'♥'.repeat(health)+'♡'.repeat(3-health));txt($('#dist'),Math.floor(z)+' m');txt($('#gold'),'◆ '+coins);$('#hp').style.background=shield>0?'#94264c':'#092348de';$('#bar').style.width=z/12+'%';
 if(gate)txt($('#prompt'),gate.q[0]+'\n正解の輪をくぐろう')
-let ready=takeoff();$('#jump').classList.toggle('launch',ready);txt($('#jumpText'),ready?'大ジャンプ':'ジャンプ')
+let up=launchSpeed&&!highRoad&&z%120<83.5,ready=takeoff()||up;$('#jump').classList.toggle('launch',ready);txt($('#jumpText'),up?'上の道へ':ready?'大ジャンプ':'ジャンプ')
 quiz.hidden=!gate||state!=='play';if(gate)[...answers.children].forEach((b,i)=>b.classList.toggle('sel',i===choice()+1))
-note.hidden=notice<=0||!!gate||state!=='play';let charge=$('#charge');charge.hidden=state!=='play'||!!gate;txt(charge,ready?'今だ！ ジャンプを1回タップ':wall?'もう一度ジャンプで壁キック':boost>0?'⚡ BOOST':air===1?'もう一度で大ジャンプ':'')
+note.hidden=notice<=0||!!gate||state!=='play';let charge=$('#charge');charge.hidden=state!=='play'||!!gate;txt(charge,up?'もう一度ジャンプで上段へ':ready?'今だ！ ジャンプを1回タップ':wall?'もう一度ジャンプで壁キック':boost>0?'⚡ BOOST':air===1?'もう一度で大ジャンプ':'')
 }
 function step(dt){
+elapsed+=dt;if(elapsed>=trace.length/10)capture();moveFire(dt)
 if(fallTime>0){
  fallTime+=dt;vy-=34*dt;y+=vy*dt;z+=dt*4;
  if(fallTime>.52){
@@ -277,6 +292,7 @@ if(gate&&!steer&&target===null&&gate.z-z<3.5){
  x=mix(x,center,min(1,dt*14));vx=0
 }
 let next=floorAt(x,z)
+if(highRoad&&z%120>=84&&(!launchSpeed||z%120>=85||y>=5.2)){next=deckHeight(z%120);if(z%120>=102)highRoad=false}
 let upper=Math.floor(z/120)%2?1:-1
 if(floorAt(upper,z)>y+.44&&x*upper>-.77){x=-upper*.77;vx=0;next=0;target=null}
 let grounded=air===0&&abs(baseY-y)<.25;baseY=next
@@ -285,7 +301,7 @@ vy-=24*dt;y+=vy*dt;
 if(gapAt(x,z)){
  if(y<=0&&grace<=0){fallTime=.001;launchSpeed=0;vy=-3;boost=0;tone(320,.46,55);say('落下！',.5);return}
  if(y<0)y=0
-}else if(y<=baseY){launchSpeed=0;if(air){landing=.19;burst(x,baseY+.1,z,6,white)}vy=air=0;y=baseY}
+}else if(y<=baseY){if(air){if(launchSpeed&&highRoad){score+=150;burst(x,baseY,z,18,ice);say("SKY +150",.65)}landing=.19;burst(x,baseY+.1,z,6,white)}launchSpeed=vy=air=0;y=baseY}
 }
 for(let o of hazards){
 let d=o.z-z;if(d>24)break;if(o.done||o.kind==='wall'||d< -1)continue;
@@ -294,19 +310,20 @@ let move=[0,.65,0,.45,.28,0,0,.52][o.species]
 o.x=o.home+move*sin(time*(o.species===3?4:2.3)+o.z)*clamp((d-3)/5,0,1)
 }
 let delta=abs(o.x-x);
+if(o.upper&&!highRoad)continue
 if(o.kind==='quiz')solve(o,d)
-else if(o.kind==='enemy'&&attack>.09&&d<4.6&&delta<2.15&&abs(y-floorAt(o.x,o.z))<2.25)hit(o)
+else if(o.kind==='enemy'&&!fireCat&&attack>.09&&d<4.6&&delta<2.15&&abs(y-floorAt(o.x,o.z))<2.25)hit(o)
 else if(o.kind==='coin'&&abs(d)<.84&&delta<1.15&&abs(y+.85-o.y)<1.45){coins++;o.done=true;tone(810+coins%5*85,.104);burst(o.x,o.y,o.z,4,yellow)}
-else if(d<.54&&d>=-.44){if(o.kind==='block'&&delta<o.w/2&&y<floorAt(o.x,o.z)+1.02){o.done=true;hurt('赤い柵はジャンプ！')}if(o.kind==='enemy'&&delta<1.08&&abs(y-floorAt(o.x,o.z))<1.38){o.done=true;hurt('敵はひっかいて倒そう')}}
+else if(d<.54&&d>=-.44){if(o.kind==='block'&&delta<o.w/2&&y<floorAt(o.x,o.z)+1.02){o.done=true;hurt('赤い柵はジャンプ！')}if(o.kind==='enemy'&&delta<1.08&&abs(y-floorAt(o.x,o.z))<1.38){o.done=true;hurt(fireCat?'炎で遠くから攻撃！':'敵はひっかいて倒そう')}}
 if(state!=='play')return
 }
 for(let p of particles){p.t-=dt;p.x+=p.a*dt;p.b-=16*dt;p.y+=p.b*dt;p.z+=p.c*dt}particles=particles.filter(p=>p.t>0);
 if(z>=distance){z=distance;finish(true)}
 }
-function change(m){state=m;$("#logo").hidden=m!=="title";$("h1").hidden=m==="title";let active=m==='play';menu.hidden=start.hidden=$('#tip').hidden=active;pause.hidden=foot.hidden=$('#progress').hidden=!active;how.hidden=active;axis=0;keys={};stick.style.transform='';padId=null;hud()}
-function finish(win){let total=Math.floor(score+z+coins*5);best=max(best,total);try{localStorage.sky3best=best}catch{}change('end');txt($('h1'),win?'CLEAR!':'FINISH');txt($('#sub'),Math.floor(z)+' m　◆ '+coins+'　'+total+' pt\nベスト '+best+' pt');txt(start,'もう一度　▶');if(win)[440,554,659,880].forEach((f,i)=>tone(f,.6,f,i*.13));else tone(390,.6,130)}
-function begin(){if(!audio&&(window.AudioContext||window.webkitAudioContext))audio=new (window.AudioContext||window.webkitAudioContext)();audio?.resume();if(state!=='pause')reset();change('play');tone(540);if(!z)say('敵に近づいたら「ひっかく」',1.35)}
-function stopRun(){if(state!=='play')return;change('pause');txt($('h1'),'PAUSE');txt($('#sub'),'ライボルトンと天空の街道');txt(start,'つづける　▶')}
+function change(m){lobby(m);state=m;$("#logo").hidden=m!=="title";$("h1").hidden=m==="title";let active=m==='play';menu.hidden=start.hidden=$('#tip').hidden=active;pause.hidden=foot.hidden=$('#progress').hidden=!active;how.hidden=active;axis=0;keys={};stick.style.transform='';padId=null;hud()}
+function finish(win){saveRun();let total=Math.floor(score+z+coins*5);best=max(best,total);try{localStorage.sky3best=best}catch{}change('end');txt($('h1'),win?'CLEAR!':'FINISH');txt($('#sub'),Math.floor(z)+' m　◆ '+coins+'　'+total+' pt\nベスト '+best+' pt');txt(start,'もう一度　▶');if(win)[440,554,659,880].forEach((f,i)=>tone(f,.6,f,i*.13));else tone(390,.6,130)}
+function begin(){if(!audio&&(window.AudioContext||window.webkitAudioContext))audio=new (window.AudioContext||window.webkitAudioContext)();audio?.resume();if(state!=='pause'){reset();try{localStorage.skyHero=fireCat?'fire':'bolt'}catch{}}change('play');tone(540);if(!z)say(fireCat?'炎で遠くの敵を倒そう！':'敵に近づいたら「ひっかく」',1.35)}
+function stopRun(){if(state!=='play')return;change('pause');txt($('h1'),'PAUSE');txt($('#sub'),fireCat?'フレアキトン':'ライボルトン');txt(start,'つづける　▶')}
 how.onclick=()=>help.showModal();start.onclick=begin;pause.onclick=stopRun;$('#sound').onclick=e=>{sound=!sound;txt(e.currentTarget,sound?'♫':'×');tone(680)}
 let padId=null,origin=0,padMode=false,originX=0;
 for(let el of [pad,cv]){
@@ -321,11 +338,11 @@ let last=0,follow=0,zoom=0;
 function frame(ms){if((state==='title'||state==='end'||state==='pause')&&ms-last<41){requestAnimationFrame(frame);return}let dt=min(.12,(ms-last)*.001);last=ms;if(state!=='pause')time+=dt;
 if(state==='play'){for(let n=dt;n>0;n-=.014)if(state==='play')step(min(.014,n));hud()}
 let title=state==='title';stairCam=mix(stairCam,baseY,min(1,dt*8));follow=mix(follow,max(0,y),min(1,dt*6));zoom=mix(zoom,boost>0?1:0,min(1,dt*5));
-scale=min(H*.91,W*1.04)*(1-zoom*.11);camX=x*.69;camY=title?2.9:4.05+follow*.69+stairCam*.31;camZ=title?-7.4:-9.35;pitch=title?.105:.166+(follow-stairCam)*.024;roll=mix(roll,-wall*.126-vx*.002,min(1,dt*7))
+scale=min(H*.91,W*1.04)*(1-zoom*.11);camX=x*.69;camY=title?2.9:4.05+follow*.69+stairCam*.31;camZ=title?-7.4:-9.35;pitch=title?(H<580?.195:.145):.166+(follow-stairCam)*.024;roll=mix(roll,-wall*.126-vx*.002,min(1,dt*7))
 if(W<H*.92){let narrow=clamp((.81-W/H)*3.3,0,1);camY+=title?.08+narrow*.6:.39+narrow*.9;camZ+=narrow*.63;pitch-=narrow*.041}
 $('#rush').hidden=zoom<.1||state!=='play';$('#rush').style.opacity=zoom*.62;
 let words=$('#words');words.hidden=quiz.hidden;if(gate&&!words.hidden){for(let i=0;i<3;i++){let el=words.children[i],pos=project((i-1)*3.33,2.13,gate.z-z);el.style.left=pos[0]+'px';el.style.top=pos[1]+'px';el.style.fontSize=clamp(scale*0.59/pos[2],11,24)+'px';el.className=i-1===choice()?'sel':'';txt(el,gate.opts[i])}}
 skyRealm();bridge();if(z>1120){
 let goal=1200-z;for(let j of [-1,1])box(j*5,3,goal,.37,6,.37,yellow);for(let n=0;n<14;n++)for(let m=0;m<2;m++)box((n-6.5)*.74,5.2+m*.74,goal,.74,.74,.2,(m+n)%2?ink:white)}
-rai();flush();requestAnimationFrame(frame)}
+rai();drawGhost();flush();requestAnimationFrame(frame)}
 reset();change('title');requestAnimationFrame(frame)
