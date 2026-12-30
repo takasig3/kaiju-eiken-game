@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172931">
+<title>WORD ARROW QUEST</title>
+<link rel="stylesheet" href="./quest/quest.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-header">
+    <div><a class="back" href="./index.html">← ワードアロー</a><h1>WORD ARROW <em>QUEST</em></h1></div>
+    <div class="tools">
+      <button id="sound" type="button" aria-label="効果音" aria-pressed="false">♫</button>
+      <button id="pause" type="button" aria-label="一時停止" disabled>Ⅱ</button>
+    </div>
+  </header>
+  <section class="game" aria-label="WORD ARROW QUEST ゲーム">
+    <div class="hud">
+      <div class="stage-stamp"><span id="stage-number"></span><strong id="stage-name"></strong></div>
+      <div class="stats">
+        <span class="stat life" id="lives" role="img" aria-label="ライフ 3 / 3">♥♥♥</span>
+        <span class="stat"><span aria-hidden="true" class="coin-symbol">✦</span><span class="sr">コイン </span><b id="coins">0</b></span>
+        <span class="stat time"><span class="sr">タイム </span><b id="time">0:00.0</b></span>
+        <span class="stat"><span class="sr">コンボ </span><b id="combo">1×</b></span>
+      </div>
+    </div>
+    <div class="scene">
+      <canvas id="field" role="img" aria-label="足場を登る縦スクロールのステージ" tabindex="-1"></canvas>
+      <div class="boss-status" id="boss-status" hidden>
+        <span id="boss-name"></span>
+        <progress id="boss-health" aria-label="ボスの体力"></progress>
+      </div>
+      <section class="study-card" id="study" aria-labelledby="study-prompt" hidden>
+        <p id="study-prompt"></p>
+        <div class="study-choices">
+          <button type="button" data-answer="0"></button>
+          <button type="button" data-answer="1"></button>
+          <button type="button" data-answer="2"></button>
+        </div>
+        <span class="study-time" id="study-time" role="status"></span>
+      </section>
+      <p class="toast" id="toast" role="status" hidden></p>
+      <div class="overlay" id="overlay">
+        <section class="card" id="menu" aria-labelledby="menu-title">
+          <h2 id="menu-title" tabindex="-1">冒険へ出発！</h2>
+          <div class="menu-grid">
+            <label>ステージ<select id="level"></select></label>
+            <label>キャラクター<select id="character"></select></label>
+          </div>
+          <p class="menu-detail" id="menu-detail"></p>
+          <button class="primary" id="start" type="button">あそぶ</button>
+          <details class="settings">
+            <summary>難度・カラーなど</summary>
+            <div class="menu-grid">
+              <label>アクション難度<select id="speed"></select></label>
+              <label>カラー<select id="style"></select></label>
+              <label class="ghost"><input type="checkbox" id="ghost" checked> 自己ベストのゴースト</label>
+            </div>
+          </details>
+        </section>
+        <section class="card compact" id="paused" aria-labelledby="pause-title" hidden>
+          <h2 id="pause-title" tabindex="-1">ひとやすみ</h2>
+          <button class="primary" id="resume" type="button">つづける</button>
+          <button id="leave" type="button">ステージ選択へ</button>
+        </section>
+        <section class="card compact" id="result" aria-labelledby="result-title" hidden>
+          <h2 id="result-title" tabindex="-1">ステージクリア！</h2>
+          <div id="stars" class="stars"></div>
+          <p id="result-text"></p>
+          <p id="rank"></p>
+          <div class="result-actions">
+            <button id="again" type="button">もう一度</button>
+            <button class="primary" id="next" type="button">つぎへ</button>
+            <button id="result-menu" type="button">ステージ選択</button>
+          </div>
+        </section>
+        <section class="card compact" id="gameover" aria-labelledby="gameover-title" hidden>
+          <h2 id="gameover-title" tabindex="-1">ゲームオーバー</h2>
+          <p>ライフがなくなったよ。</p>
+          <div class="result-actions">
+            <button class="primary" id="retry" type="button">もう一度</button>
+            <button id="gameover-menu" type="button">ステージ選択</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p class="hint" id="hint">足場を登ってボスへ。英語の3択に正解すると矢が飛ぶよ！</p>
+    <div class="controls" aria-label="ゲーム操作">
+      <div class="pad directions" id="directions">
+        <button type="button" data-input="left" aria-label="左に移動">◀<kbd>←</kbd></button>
+        <button type="button" data-input="right" aria-label="右に移動">▶<kbd>→</kbd></button>
+      </div>
+      <div class="pad">
+        <button type="button" data-input="dash">» ダッシュ<kbd>Shift</kbd></button>
+        <button class="primary" type="button" data-input="jump">↑ ジャンプ<kbd>Space</kbd></button>
+      </div>
+    </div>
+  </section>
+  <ol id="route" class="route" aria-label="冒険の道のり"></ol>
+</main>
+<script type="module" src="./quest/ui.js"></script>
+</body>
+</html>
