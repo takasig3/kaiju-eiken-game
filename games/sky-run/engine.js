@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),cv=$('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false}),ctx=gl?null:cv.getContext('2d'),{sin,cos,abs,min,max,sqrt,PI}=Math,clamp=(x,l,h)=>min(h,max(l,x)),mix=(a,b,p)=>a+(b-a)*p;
+const $=s=>document.querySelector(s),cv=$('#world'),gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false}),ctx=gl?null:cv.getContext('2d'),{sin,cos,abs,min,max,sqrt,PI}=Math,clamp=(x,l,h)=>min(h,max(l,x)),mix=(a,b,p)=>a+(b-a)*p;
 let W,H,camX,camY,camZ,pitch,scale,angle=0,roll=0,buf=new Float32Array(2500000),count=0,prog,buffer,trans=null;
 if(gl){
 prog=gl.createProgram()
@@ -52,6 +52,7 @@ else pixels[k]=color}}
 }}
 ctx.putImageData(screenImage,0,0)}
 const meshCache=new Map()
+let portraitLight=false
 function smooth(x,y,z,w,h,d,C,n=14){
 let m=Math.ceil(n*.64),mesh=meshCache.get(n)
 if(!mesh){mesh=[];for(let i=0;i<=m;i++)for(let j=0;j<n;j++){let a=i*PI/m,b=j*2*PI/n;mesh.push([sin(a)*cos(b),cos(a),sin(a)*sin(b)])}meshCache.set(n,mesh)}
@@ -61,6 +62,12 @@ for(let [u,v,t] of mesh){
  let p=point(x+w*u,y+h*v,z+d*t),X=u*cr-v*sr,Y=v*cr+u*sr,Z=t*ca-X*sa;
  X=X*ca+t*sa;
  let k=.72+.31*(-X*.48+Y*.77-Z*.36)+.06*Y,gloss=.24*Math.pow(max(0,-X*.33+Y*.72-Z*.609),20)+.13*Math.pow(max(0,X*.75+Y*.48+Z*.45),10);
+ if(portraitLight){
+  let side=-X*.38+Y*.72-Z*.36
+  k=(side>.24?1.15:side>-.09?.95:.74)+.08*Y
+  if(Z>-.23)k*=.48
+  gloss=.055*max(0,Y)+.15*Math.pow(max(0,-.5*X+.76*Y-.38*Z),22)
+ }
  p.push(r*k+gloss,g*k+gloss,b*k+gloss);points.push(p)
 }
 function put(p){for(let j=0;j<6;j++)buf[count++]=p[j]}
