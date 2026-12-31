@@ -1,7 +1,7 @@
 // One independent pseudo-random stream per section keeps course generation
 // reproducible regardless of frame timing, particle counts and input.
 let seed=1,mode='random',nextSection=0,power=0,fury=0,streak=0,guard=false,maxChain=0,stars=0,correct=0
-let actualSpeed=14,oldDistance=0,oldPoints=0
+let actualSpeed=0,oldDistance=0,oldPoints=0
 try{oldDistance=Math.floor(JSON.parse(localStorage.skyTrack||"null")?.distance||0);oldPoints=Number(localStorage.sky3best)||0}catch{}
 let previous=0,passed=false,bossCount=0,review=[],dailyKey='',nextBeat=0,flash=0
 const bank=questionBank.flat()
@@ -23,11 +23,16 @@ const stairs=i=>i===0||hash(i,7)>.24
 const currentScene=()=>duel?duel.scene:bossCount%stages.length
 const biomes=[0,10,2,8,3,7,9,6]
 const courseRegion=()=>biomes[currentScene()]
-const baseSpeed=Z=>14+15*Z/(1800+Z)
-const isBoss=i=>Math.floor((120*i+108)/500)>Math.floor((120*i-12)/500)&&i>0
+const baseSpeed=Z=>10+5*Z/(1800+Z)
+function raceSpeed(u,s,lateral,charge,dashing,turbo){
+ const pace=baseSpeed(s)*lineFactor(u,s,lateral)*(1+charge)
+ return min(turbo?21:16.5,pace*(turbo?1.46:dashing?1.12:1))*(inMud(u,s)?.57:1)
+}
+const openingHit=hp=>Math.round(hp*.4)
+const isBoss=i=>(i+1)%7===0
 function startCourse(){
  dailyKey=new Date(Date.now()+9*3600000).toISOString().slice(0,10)
- actualSpeed=14;strikeHeld=false;kick=0; if(mode==='best'&&!recordRun?.seed)mode='random'
+ actualSpeed=baseSpeed(0);strikeHeld=false;kick=0; if(mode==='best'&&!recordRun?.seed)mode='random'
  seed=mode==='best'?recordRun.seed:mode==='daily'?Number(dailyKey.replaceAll('-','')):1+Math.floor(Math.random()*2147483646)
  review=mode==='best'?recordRun.review||[]:mode==='daily'?[]:profile.miss.slice()
  previous=recordRun?.distance||0;passed=guard=false
@@ -43,19 +48,19 @@ function extend(){
 }
 function generate(i){
  let d=i*120,s=sideOf(i),r=k=>hash(i,k),pick=(a,k)=>a[Math.floor(a.length*r(k))]
- function add(kind,X,P,Y=0,opts={}){hazards.push({kind,x:X,z:d+P,y:Y,...opts})}
- function enemy(X,P,k){add('enemy',X,P,0,{home:X,species:Math.floor(r(k)*8),big:i>2&&r(k+100)<.22})}
+ function add(kind,X,P,Y=0,opts={}){let o={kind,x:X,z:d+P,y:Y,...opts}
+  if(kind==='coin'||kind==='gem')o.pickup=i+','+P+','+X+','+Y
+  hazards.push(o)}
+ function enemy(X,P,k){add('enemy',X,P,0,{home:X,species:i===0&&k===15?0:Math.floor(r(k)*8),big:i>2&&r(k+100)<.22})}
  let pos=i===0?0:pick([-3,0,3],11),at=20+Math.floor(r(10)*7)
  enemy(pos,at,15)
  if(i>0&&r(16)<.68)enemy(pos===0?3*s:0,at-3,17)
- if(i>1&&r(18)<.58)add('block',-s*3,10,0,{w:2.8})
  if(stairs(i))add('wall',s*5.36,28,0,{len:26})
- let a=36+Math.floor(r(20)*7),b=45+Math.floor(r(21)*5)
- if(r(22)>.26)add('block',-s*2.55,a,0,{w:4.86})
- if(r(23)>.23)add('block',s*2.55,b,0,{w:4.86})
- if(i&&r(24)<.6)enemy(-s*2.8,32+Math.floor(r(25)*3),26)
- // Start with a charm, then occasionally replace part of the coin path.
- let drop=i===0?'charm':i===1?'heart':r(205)<.24?'heart':r(206)<.23?'charm':null
+ function rock(X,P,k){add('rock',X,P,0,{skin:(i+k)%4,offset:r(720+k)})}
+ rock(i===0?0:-s*2.5, i===0?26:35+Math.floor(r(20)*5),0)
+ rock(s*2.55,48+Math.floor(r(21)*4),1)
+ if(i>0)rock(-s*2.7,88+Math.floor(r(22)*4),2)
+ let drop=i===0||r(206)<.24?'charm':null
  for(let n=0;n<7;n++){
   if(drop&&abs(n-4)===1)continue
   add(drop&&n===4?drop:'coin',pos*n/7,6+n*1.9,n===4&&drop?1.1:.85)
@@ -72,25 +77,26 @@ function generate(i){
   for(let n=0;n<11;n++)add('coin',lane,56+n*2,.88)
   add('gem',lane,79,1)
  }else{
-  for(let n=1;n<=9;n++){let t=n/10;add('coin',0,59+26*t,.8+25.93*t*(1-t))}
-  if(!fullGap(d))for(let X of [-3.94,3.94])for(let n=0;n<5;n++)add('coin',X,65+n*3,.8)
-  let X=pick([-2.7,0,2.7],60)
-  for(let n=0;n<7;n++)add('coin',X,85+n*2,deckHeight(85+n*2)+.85,{upper:true})
-  add('gem',X,92,6.7,{upper:true})
+  let center=dirtCenter(i),lane=center===0?3*s:0
+  for(let n=0;n<10;n++)add('coin',lane,58+n*2.6,.85)
+  add('gem',center,73,1)
  }
- let deck=shuffle(bank.map((_,j)=>j),Math.floor(i/bank.length),600)
- let qid=i%3===1&&i<review.length*3?review[Math.floor(i/3)%review.length]:deck[i%bank.length]
- let q=bank[qid]||bank[0]
- add('quiz',0,108,0,{q,qid,boss:isBoss(i),opts:shuffle(q[1].slice(),i,90)})
+ if(isBoss(i))add('arena',0,108)
+}
+function bossQuestion(i){
+ const deck=shuffle(bank.map((_,j)=>j),0,600)
+ const qid=review[i]??deck[i%bank.length],q=bank[qid]
+ return {q,qid,opts:shuffle(q[1].slice(),i,90)}
 }
 function awaken(){
- fury=10;power=0;flash=.4;burst(x,y+.8,z,36,fireCat?0xff6322:ice)
+ if(state!=='play'||power<100||fury>0||duel)return
+ fury=3;power=0;flash=.4;burst(x,y+.8,z,36,fireCat?0xff6322:ice)
  ;[330,494,660,988].forEach((f,i)=>tone(f,.28,f*1.3,i*.085))
- say(fireCat?'覚醒！　紅蓮の翼':'覚醒！　雷の疾走',1.35)
+ say(fireCat?'ブースト！　紅蓮の翼':'ブースト！　雷の疾走',1.35)
 }
 function collect(n){
  combo++;maxChain=max(maxChain,combo)
- if(fury<=0){power=min(100,power+n);if(power>=100)awaken()}
+ power=min(100,power+n)
 }
 function reward(o,ok){
  let id=o.qid
@@ -101,8 +107,8 @@ function reward(o,ok){
  if(retry)score+=150
  let msg=retry?'復習成功！ +150':'正解！ ◆ +10'
  if(streak%3===0){guard=true;msg+='　バリア'}
- if(streak%5===0){if(health<3){health++;msg+='　♥ +1'}else{score+=200;msg+='　+200'}}
- if(streak%10===0){awaken();msg+='　覚醒'}
+ if(streak%5===0){collect(25);msg+='　⚡ +25%'}
+ if(streak%10===0){power=100;msg+='　ブースト満タン'}
  say(msg,1.5);persist()
 }
 function storeResult(total){
@@ -114,7 +120,7 @@ function storeResult(total){
  profile.ranks.sort((a,b)=>b.m-a.m||b.total-a.total);profile.ranks.length=min(5,profile.ranks.length);persist()
 }
 function tickRun(dt){
- extend();flash=max(0,flash-dt);fury=max(0,fury-dt)
+ extend();flash=max(0,flash-dt);if(!duel)fury=max(0,fury-dt)
  if(fury>0&&elapsed>=nextBeat){nextBeat=elapsed+.28;let f=[220,330,440,494][Math.floor(elapsed/.28)%4];tone(f,.09,f*1.03,0,'triangle')}
  if(!passed&&previous&&z>=Math.floor(previous)+1){passed=true;flash=.45;burst(x,y+1,z+2,35,yellow);say('自己ベスト更新！',1.6);tone(990,.4,1440)}
 }
@@ -144,7 +150,7 @@ function refreshMode(){
  for(let el of settings.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',String(mode===el.dataset.mode))
  $('#daily').lastElementChild.textContent='今日のベスト '+(profile.day===dailyKey?profile.daily:0)+' m'
  txt($('#stats'),'雷 '+profile.bolt+' m　 炎 '+profile.fire+' m　 ◆ '+profile.loot)
- txt($('#ranking'),profile.ranks.map((r,i)=>(i+1)+'　'+r.hero+'　'+r.m+' m　'+r.total+' pt').join('\n')||'走行記録はまだありません')
+ txt($('#records'),profile.ranks.map((r,i)=>(i+1)+'　'+r.hero+'　'+r.m+' m　'+r.total+' pt').join('\n')||'走行記録はまだありません')
  for(let [i,el] of [...settings.querySelectorAll('[data-trail]')].entries()){
   let cost=[0,50,200,500,1000][i];el.disabled=profile.loot<cost
   el.setAttribute('aria-pressed',String(profile.trail===i));el.textContent=el.disabled?'◆ '+cost:['なし','水色','桃','金','紫'][i]
@@ -156,12 +162,17 @@ for(let el of settings.querySelectorAll('[data-trail]'))el.onclick=()=>{profile.
 function journeyHUD(){
  runOverlay()
  let on=state==='play',hot=fury>0
- $('#meter').hidden=!on||!!gate
- $('#bar').style.width=(hot?fury*10:power)+'%'
- $('#bar').style.background=hot?'#32ffff':'#ffe438'
+ const nitro=$('#nitro')
+ nitro.hidden=!on||!!duel
+ nitro.disabled=power<100||hot
+ nitro.classList.toggle('full',!nitro.disabled)
+ txt($('#nitroLabel'),hot?fury.toFixed(1)+'秒':power>=100?'発動！':power+'%')
+ $('#meter').hidden=!on
+ $('#bar').style.width=(hot?fury*100/3:abs(power))+'%'
+ $('#bar').style.background=hot?'#32ffff':power<0?'#ff526c':'#ffe438'
  $('#aura').hidden=!on||(!hot&&!flash)
  $('#aura').style.opacity=flash>0?'.92':'.55'
- txt($('#meter'),(hot?'覚醒 '+Math.ceil(fury)+'秒':'⚡ '+power+'%')+'　'+Math.round(actualSpeed*3.6)+' km/h'+(combo>1?'　'+combo+' COMBO':'')+(streak?'　正解 ×'+streak:''))
+ txt($('#meter'),gate?Math.round(actualSpeed*3.6)+' km/h':(hot?'加速 '+Math.ceil(fury)+'秒':'⚡ '+power+'%')+'　'+Math.round(actualSpeed*3.6)+' km/h'+(combo>1?'　'+combo+' COMBO':'')+(streak?'　正解 ×'+streak:''))
 }
 function atmosphere(){
  const id=regionAt(z),snow=id===8,shower=id===6,leaves=id===0,night=id===9||id===3,embers=id===7
@@ -186,23 +197,13 @@ function itemToast(label,col){
 }
 function pickup(o){
  o.done=true
- if(o.kind==='heart'){
-  if(health<3){health++;itemToast('♥　ライフ +1',0xff4873)}
-  else{score+=150;itemToast('♥　満タン ＋150 pt',0xff4873)}
- }else{
   if(charm){score+=150;itemToast('身代わり所持中 ＋150 pt',ice)}
   else{charm=true;itemToast('身代わりを手に入れた！',ice)}
- }
 }
 function prize(o,d){
  if(d>46||d< -2)return
- let heart=o.kind==='heart',c=heart?0xff2152:0x33f6ef
+ let c=0x33f6ef
  group(o.x,o.y+.12*sin(time*4+o.z),d,.26*sin(time*3),.08*cos(time*4))
- if(heart){
-  for(let s of [-1,1])smooth(s*.225,.135,0,.322,.326,.244,c,14)
-  tuft([[0,-.53,0,0,0],[0,-.24,0,.335,.17],[0,.035,0,.52,.23],[0,.17,0,.32,.2]],c)
-  smooth(-.294,.234,-.229,.087,.065,.026,white,8)
- }else{
   smooth(0,0,0,.57,.605,.225,0xffbe29,16)
   smooth(0,0,-.077,.511,.539,.211,0x253575,16)
   smooth(0,-.035,-.235,.357,.274,.12,c,12)
@@ -210,7 +211,6 @@ function prize(o,d){
    spike(s*.211,.143,-.25,.133,0,.081,s*.303,.338,-.23,c)
    smooth(s*.146,-.017,-.348,.04,.087,.022,ink,8)
   }
- }
  for(let i=0;i<4;i++){
   let a=time*2+i*PI/2
   box(.69*cos(a),.68*sin(a),0,.084,.084,.084,i%2?white:c)
@@ -247,23 +247,25 @@ function runOverlay(){
 // combat state, but never commits a score, a ghost or course progress.
 let duel=null,fireballs=[],practice=false
 const arenaDepth=10
-function enterArena(solved){
- const round=practice?1:bossCount+1,maxHP=32+min(16,(round-1)*3)
+function bossHealth(i){return 64+i*7}
+function enterArena(){
+ const round=practice?opponent+1:bossCount+1,maxHP=bossHealth(round-1)
  const scene=practice?opponent:(round-1)%stages.length
- duel={round,scene,species:stages[scene][0],hp:maxHP-(solved?6:0),maxHP,
-  x:0,t:0,stage:'ready',timer:1.6,count:0,aim:0,flash:0,solved,shots:[]}
- fireballs=[];actualSpeed=trackTime=launchSpeed=wall=air=baseY=y=vy=attack=boost=0
- highRoad=false;target=null;notice=0;itemUntil=0;particles=[]
+ duel={hits:0,taken:0,points:0,round,scene,species:stages[scene][0],hp:maxHP,maxHP,
+  x:0,t:0,stage:'ready',timer:1.6,count:0,aim:0,flash:0,solved:false,shots:[]}
+ fury=coinSpeed=0;fireballs=[];actualSpeed=trackTime=wall=air=baseY=y=vy=attack=boost=0
+ target=null;notice=0;itemUntil=0;particles=[]
+ showQuiz(bossQuestion(scene))
  tone(156,.53,71);tone(232,.62,110,.15)
 }
 function damageTitan(amount){
  let b=duel
  if(!b||b.hp<=0||b.stage==='ready')return
- b.hp=max(0,b.hp-amount);b.flash=.14
+ b.hits++;b.hp=max(0,b.hp-amount);b.flash=.14
  burst(b.x,3.2,z+arenaDepth-1,10,fireCat?0xffa126:ice);tone(173,.1,69)
  if(!b.hp){
-  b.stage='clear';b.timer=1.35;b.shots=[];fireballs=[]
-  bossCount++;score+=500;victoryAt=time
+  lapFinish=elapsed;b.stage='clear';b.timer=1.35;b.shots=[];fireballs=[]
+  bossCount++;b.points=bossPoints(b.hits,b.taken)+(b.solved?900:0);score+=b.points;victoryAt=time
   for(let i=0;i<4;i++)burst(b.x,3+i,z+arenaDepth,22,[ice,white,yellow,0xff4378][i])
   ;[392,494,587,784].forEach((f,i)=>tone(f,.32,f*1.06,i*.105))
  }
@@ -279,9 +281,10 @@ function intermission(b){
  $('#nextFace').src='bosses/'+stages[next][0]+'.webp'
  txt($('#nextStage'),'NEXT   /   STAGE 0'+(next+1))
  txt($('#nextPlace'),stages[next][2])
- txt($('#clearBadge'),'STAGE 0'+(b.scene+1)+'   CLEAR   ·   +500 pt')
+ txt($('#clearBadge'),'STAGE 0'+(b.scene+1)+'   CLEAR   ·   +'+b.points+' pt')
  txt($('#clearName'),titans[b.species][0]+' 撃破！')
- txt($('#clearStats'),Math.floor(z).toLocaleString('ja-JP')+' m　 ◆ '+coins+'　 '+'♥'.repeat(health)+'♡'.repeat(3-health))
+ txt($('#clearStats'),'命中 '+b.hits+' 回　被弾 '+b.taken+' 回　◆ '+coins+'（累計）')
+ resultPanel(b)
  $('main').hidden=true
  $('#breakScreen').hidden=false
  $('#goNext').focus?.({preventScroll:true})
@@ -290,44 +293,58 @@ function continueRun(){
  if(state!=='break')return
  $('#breakScreen').hidden=true;$('main').hidden=false
  duel=null;particles=[];fireballs=[];attack=x=y=vx=vy=air=baseY=landing=follow=zoom=0
- shield=1.6;boost=0;target=null
+ if(bossCount===8){homeBtn.onclick();return}
+ planRace();shield=1.6;boost=0;target=null
  change('play');skyRealm();say(stages[currentScene()][2],1.35);tone(690,.19,990)
 }
 $('#goNext').onclick=continueRun
-// Same world-space intervals drive the ground markers and collision checks.
+// Each guardian opens with its own move, then tests both heights.
 const attackSets=[
- ['aim','wave','middle','sides','track'],
- ['track','sides','wave','fan','aim'],
- ['rain','wave','half','track','sides'],
- ['fan','wave','sides','rain','half'],
- ['rain','sides','track','wave','fan'],
- ['half','fan','wave','middle','rain'],
- ['sides','track','surge','fan','wave'],
- ['fan','surge','track','rain','half','wave','sides']
+ ['aim','mirror','ladder','sides','cascade','middle'],
+ ['ladder','mirror','rush','cascade','sides','track'],
+ ['rain','mirror','cascade','half','ladder','rush'],
+ ['fan','mirror','ladder','split','cascade','rain','mirror'],
+ ['cascade','mirror','storm','track','mirror','half','ladder'],
+ ['mirror','storm','cascade','mirror','rush','ladder','rain'],
+ ['storm','mirror','cascade','surge','mirror','rush','ladder'],
+ ['mirror','storm','rush','mirror','cascade','track','ladder','mirror','barrage']
 ]
+function bossHit(b,u,h){
+ if((b.high&&h<=.42)||(b.low&&h>=.84))return false
+ if(b.wave)return b.high||h<.84
+ return b.targets.some(v=>abs(u-v)<b.radius)
+}
 function telegraph(b){
- const deck=attackSets[b.scene]
- b.kind=deck[b.count++%deck.length]
- b.wave=['wave','surge'].includes(b.kind)
+ setupVolley(b)
  b.aim=clamp(x,-3.48,3.48)
  b.targets=[b.aim];b.radius=1.31
  let direction=x>0?1:-1
  switch(b.kind){
+  case 'phantom':case 'crossfire':b.targets=[-3.55,0,3.55];b.radius=.98;break
+  case 'low':case 'high':b.targets=[-4,-2,0,2,4];b.radius=.84;break
   case 'sides':b.targets=[-3.2,3.2];b.radius=1.88;break
   case 'middle':b.targets=[0];b.radius=2.5;break
   case 'half':b.targets=[direction*2.14];b.radius=2.92;break
   case 'fan':b.targets=[-3.55,0,3.55];b.radius=.94;break
   case 'rain':b.targets=[b.aim,b.aim>0?b.aim-4.12:b.aim+4.12];b.radius=1.16;break
-  case 'wave':case 'surge':b.targets=[0];b.radius=5.05;break
+  case 'split':b.targets=[-1.95,1.95];b.radius=1.14;break
+  case 'barrage':b.targets=[-4,-1.33,1.33,4];b.radius=.6;break
+  case 'sky':case 'wave':case 'surge':b.targets=[0];b.radius=5.05;break
  }
  b.stage='warning';b.timer=b.windup=b.kind==='track'?1.32:b.wave?.96:1.06
  b.flight=b.kind==='surge'?.67:b.kind==='rain'?1.04:.88
- tone(b.wave?414:241,.22,b.wave?808:128)
+ const pressure=b.scene/7+(b.hp<=b.maxHP*.36?.19:0)
+ b.windup=b.chain?.19:b.mirror?1.02:.73*b.windup-.19*pressure
+ b.timer=b.windup
+ b.flight*=1-.25*pressure
+ if(b.chain)b.flight=max(.56,b.flight*.8)
+ if(!b.wave&&!b.high&&!b.low)b.radius+=pressure*(['fan','barrage'].includes(b.kind)?.12:.28)
+ tone(b.high?845:b.wave?414:241,.22,b.wave?808:128)
 }
 function attackHint(b){
- return {aim:titans[b.species][1]+'　↔ 左右に回避！',wave:'衝撃波　↑ ジャンプ！',surge:'高速波　↑ 早めにジャンプ！',
+ return {phantom:'分身砲　金の印が本物！',crossfire:'分身の空中弾　地上へ！',low:'低空弾　↑ ジャンプ！',high:'空中弾　飛ばずに地上へ！',sky:'紫の空中波　飛ばずに地上へ！',split:'双連砲　中央か両端へ！',barrage:'四連弾　弾の間を抜けよう！',aim:titans[b.species][1]+'　↔ 左右に回避！',wave:'衝撃波　↑ ジャンプ！',surge:'高速波　↑ 早めにジャンプ！',
   sides:'はさみ撃ち　中央へ！',middle:'中央砲　左右の端へ！',half:b.targets[0]>0?'右を攻撃　← 左へ！':'左を攻撃　右へ →',
-  fan:'三連弾　赤い帯のすき間へ！',rain:'隕石落下　赤い帯の外へ！',track:b.stage==='warning'&&b.timer>.42?'追尾中　狙いを引きつけて！':'狙い固定　↔ 今すぐ移動！'}[b.kind]
+  fan:'三連弾　弾のすき間へ！',rain:'隕石落下　左右に移動！',track:b.stage==='warning'&&b.timer>.42?'追尾中　狙いを引きつけて！':'狙い固定　↔ 今すぐ移動！'}[b.kind]
 }
 function arenaStep(dt){
  let b=duel
@@ -352,13 +369,13 @@ function arenaStep(dt){
   telegraph(b)
  }
  if(b.stage==='warning'&&b.kind==='track'&&b.timer>.42)b.targets[0]=b.aim=clamp(x,-3.48,3.48)
- b.x=2.8*sin((b.t-1.6)*.89)
+ b.x=b.mirror?mirrorSlots[b.real]:2.8*sin((b.t-1.6)*(.84+b.scene*.046))
  if(b.stage==='warning'&&b.timer<=0){
   b.stage='incoming';b.timer=b.flight;b.origin=b.x;castSound(b)
  }else if(b.stage==='incoming'&&b.timer<=0){
-  b.impact=b.t;b.stage='rest';tone(95,.33,32,0,'triangle');b.timer=max(.45,1.03-b.round*.07)
-  if(b.wave?y<.84:b.targets.some(u=>abs(x-u)<b.radius)){
-   hurt(b.wave?'衝撃波はジャンプ！':'赤い範囲から逃げよう')
+  b.impact=b.t;b.stage='rest';tone(95,.33,32,0,'triangle');b.timer=b.queue.length?.13:max(.23,.48-b.round*.032)
+  if(bossHit(b,x,y)){
+   hurt(b.high?'地上で回避！':b.wave?'衝撃波はジャンプ！':'左右に避けよう！')
    if(state!=='play')return
   }else{score+=15;tone(780,.125,1180)}
  }
@@ -369,7 +386,7 @@ function arenaStep(dt){
   s.d+=dt*34
   if(s.d>=arenaDepth-1&&!s.used){
    s.used=true
-   if(abs(s.x-b.x)<2.32)damageTitan(2)
+   if(hitBody(b,s.x,2.32))damageTitan(2)
   }
  }
  b.shots=b.shots.filter(s=>!s.used)
@@ -379,11 +396,11 @@ function arenaHUD(){
  el.hidden=!b||state!=='play'
  if(el.hidden)return
  for(let id of ['#region','#meter','#note','#charge','#milestone','#progress','#pace'])$(id).hidden=true
- txt($('#foe'),titans[b.species][0]+'　'+b.hp+' / '+b.maxHP)
+ txt($('#foe'),titans[b.species][0]+'　'+b.hp+' / '+b.maxHP+'　命中 '+b.hits+'・被弾 '+b.taken)
  $('#lifeBar').style.width=100*b.hp/b.maxHP+'%'
- let hint=b.stage==='clear'?'撃破！　＋500 pt':b.stage==='ready'?('第'+(b.scene+1)+'戦　'+stages[b.scene][2]+(b.solved?'　先制 −6 HP':'')):b.stage==='rest'?'敵の正面で攻撃を長押し！':attackHint(b)
+ let hint=gate?'英語チャレンジ　正解でHPを40%削る！':b.stage==='clear'?'撃破！　＋'+b.points+' pt':b.stage==='ready'?(b.solved?'大正解！　−'+openingHit(b.maxHP)+' HP　＋900 pt':'正解は '+b.solution):b.stage==='rest'&&b.mirror?'金の印が本物！':b.stage==='rest'?'敵の正面で攻撃を長押し！':attackHint(b)
  txt($('#warn'),hint)
- $('#warn').style.color=b.stage==='warning'||b.stage==='incoming'?(b.wave?'#6bfaff':'#ffab91'):'#ffeb7b'
+ $('#warn').style.color=b.stage==='warning'||b.stage==='incoming'?(b.high?'#edaaff':b.wave||b.low?'#6bfaff':'#ffab91'):'#ffeb7b'
 }
 function arenaDraw(){
  const b=duel
@@ -492,12 +509,14 @@ function titanFrame(b){
  let k=warn?clamp(1-b.timer/b.windup,0,1):0
  let fade=dead?clamp(b.timer/1.35,0,1):1
  let lunge=flight?max(0,b.timer/b.flight-.65)*.22:0
+ if(b.mirror)size=min(size,scale*3.55/arenaDepth/1.94)
  size*=1+lunge+(warn?.03*k:0)
  if(W<H)Y=min(Y,H*.46)
  Y+=.019*size*sin(t*3)-size*.06*k
  titan.style.left=X+'px';titan.style.top=Y+'px';titan.style.height=size+'px';titan.style.width=size+'px'
  titan.style.opacity=fade
  titan.style.filter='drop-shadow(0 4px 4px #050526aa) brightness('+(1+max(0,b.flash)*3+(1-fade)*4)+')'
+ mirrors(c,fx,b,X,Y,size)
  let base=project(b.x,0,arenaDepth)
  c.save()
  c.globalAlpha=fade
@@ -516,21 +535,6 @@ function titanFrame(b){
  mist(c,X,Y,size*.65,col,warn?.7:.28)
  if(warn||flight)glyph(c,X,Y,size*.51,col,t*.218,12)
  c.restore()
- if(warn||flight)for(let u of b.targets){
-  let w=b.radius
-  let corner=(side,d)=>project(u+side*w,.02,d)
-  let strip=[corner(-1,-1.1),corner(1,-1.1),corner(1,9),corner(-1,9)]
-  pathFX(c,strip,b.wave?'#008ee630':'#ca013d82',1,true)
-  for(let side of [-1,1]){
-   let pts=[corner(side,-1.1),corner(side,9)]
-   pathFX(c,pts,b.wave?'#0051bf':'#c50029',5)
-   pathFX(c,pts,b.wave?'#8affff':'#ffdad0',2)
-  }
-  for(let i=0;i<6;i++){
-   let d=(i*1.6+9.6-(t*6%9.6))%9.6-.6
-   pathFX(c,[corner(-.7,d),project(u,.03,d-.55),corner(.7,d)],b.wave?'#bdfcffaa':'#ffebdba8',2)
-  }
- }
  if(dead){
   mist(fx,X,Y,size*.96,col,fade);sparksFX(fx,X,Y,size,1-fade,edge,78)
   ringFX(fx,X,Y,size*(1-fade),col,1+fade*5);return
@@ -541,19 +545,19 @@ function titanFrame(b){
   sparksFX(fx,X,Y+size*.11,size*.23,a,'#fff5a4',16)
  }
  let impact=t-(b.impact??-9)
- if(impact<.43){
+ if(impact<.43&&b.stage==='rest'){
   let p=impact/.43
   fx.save();fx.globalAlpha=1-p
   for(let j of b.wave?[-3,0,3]:b.targets){
-   let [u,v]=project(j,.1,0),r=min(W,H)*.19
-   mist(fx,u,v,r,b.wave?'#24ddff':col,.75)
+   let [u,v]=project(j,b.high?2.05:.1,0),r=min(W,H)*.19
+   mist(fx,u,v,r,b.high?'#cc54ff':b.wave?'#24ddff':col,.75)
    ringFX(fx,u,v,r*(p+.3),'#fff',4,.34)
    sparksFX(fx,u,v,r,p,edge)
   }
   fx.restore()
  }
  if(!warn&&!flight)return
- let cue=b.wave?'#24eaff':'#ff355a',P=flight?1-b.timer/b.flight:0
+ let cue=b.high?'#db68ff':b.wave||b.low?'#24eaff':'#ff355a',P=flight?1-b.timer/b.flight:0
  let core=[X,Y+size*.11]
  if(warn){
   let r=size*(.087+.147*k)
@@ -563,17 +567,13 @@ function titanFrame(b){
    let a=j*PI/3+t*2
    arcFX(fx,[X+r*1.52*cos(a),core[1]+r*1.52*sin(a)],core,edge,t+j,1.6)
   }
-  if(!b.wave)for(let aim of b.targets){
-   let [u,v,d]=project(aim,.02,0),r=scale*b.radius/d
-   ringFX(fx,u,v,r,cue,3,.42);ringFX(fx,u,v,r*(1.8-.8*k),'#fff9',1.6,.42)
-  }
  }else if(b.wave)waveFX(fx,b,P,col,t)
- else for(let aim of b.targets)boltFX(fx,b,P,col,edge,t,aim)
+ else for(let aim of b.targets)boltFX(fx,b,P,b.high?'#cd50ff':b.low?'#11caff':col,edge,t,aim)
 }
 function waveFX(c,b,p,col,t){
- let d=arenaDepth*(1-p),cyan='#2af6ff'
+ let d=arenaDepth*(1-p),cyan=b.high?'#de55ff':'#2af6ff',height=b.high?2.05:.64
  for(let j=3;j>=0;j--){
-  let z0=d+j*.52,a=project(-5,.64,z0),e=project(5,.64,z0)
+  let z0=d+j*.52,a=project(-5,height,z0),e=project(5,height,z0)
   c.save();c.globalAlpha=1-j*.24
   let q=scale/a[2],g=c.createLinearGradient(0,a[1]-q*.36,0,a[1]+q*.68)
   g.addColorStop(0,cyan+'00');g.addColorStop(.33,cyan+'b0');g.addColorStop(1,col+'00')
@@ -598,6 +598,10 @@ function boltFX(c,b,p,col,edge,t,aim){
   function point(k){
    let h=sin(k*PI),a=j*2.094+k*5
    if(b.kind==="rain")return project(aim,1.1+9*(1-k*k),4*(1-k))
+   if(b.high||b.low||b.mirror){
+    const start=b.mirror?(b.kind==='crossfire'?-aim:aim):b.origin
+    return project(mix(start,aim,k),mix(W<H?4.54:3.65,b.high?2.16:b.low?.52:1.1,k),arenaDepth*(1-k))
+   }
    return project(mix(b.origin,aim,k)+(branches>1?cos(a)*(.62+h):0),
     mix(W<H?4.15:3.05,1.1,k)+(id===1||id===5?2.2*h:branches>1?sin(a)*(.45+h*.6):0),arenaDepth*(1-k))
   }

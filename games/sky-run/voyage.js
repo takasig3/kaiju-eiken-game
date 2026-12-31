@@ -1,7 +1,7 @@
 // Arc length coordinates. Geometry, labels and ghost share the same local road frame.
 const frames3D=new Float32Array(601*6)
 let turn=0,grade=0,kick=0,nextSpark=0,thump=0
-function heading(s){return .49*sin(s*.043+.16)+.22*sin(s*.019+seed%8)}
+function heading(s){return .68*sin(s*.062+.16)+.19*sin(s*.099+seed%7)+.23*sin(s*.024+seed%8)}
 function hill(s){return 4.5*sin(.047*s-.65)+2.4*sin(.023*s+seed%10)}
 function routeFrame(){
  let h=heading(z),v=hill(z),tangent=(hill(z+1)-hill(z-1))*.5
