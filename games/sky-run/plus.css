@@ -179,6 +179,8 @@ main:has(#passFX:not([hidden])) #note{visibility:hidden}
 @media(max-width:355px){#splits{font-size:8px}}
 @media(max-height:500px){#position{font-size:21px}#passFX{font-size:17px}}
 @media(prefers-reduced-motion:reduce){#position.swap,#passFX.swap{animation:none;opacity:1}}
-#entry{position:fixed;inset:0;pointer-events:none;z-index:30;background:radial-gradient(ellipse,#fff8ce,#29234d 75%);opacity:0}
-#entry.enter{animation:arrival .6s ease-out}
+#entry{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 52% 36% at 50% 44%,#010105 9%,#020315f5 26%,#06051e99 53%,transparent 96%);opacity:0}
+#entry.enter{animation:arrival .65s ease-out;background:#010105}
 @keyframes arrival{from{opacity:1}to{opacity:0}}
+#quiz #answers button:disabled{background:#612640;opacity:.69;text-decoration:line-through}
+#quiz #answers button:focus-visible{outline:2px solid #ffdf42}

@@ -99,16 +99,19 @@ function* simulateRival(id,map,goal,stage){
  }
  const arrival=ticks*dt
  // Individual shot cycles, aim errors and time lost dodging the guardian.
- correctLast=rnd(goal)<([.48,.7,.9][level]+(id===2?.08:0))
- if(correctLast)cash+=10
- let hp=bossHealth(stage)-(correctLast?openingHit(bossHealth(stage)):0),fight=1.6,shot=0,hits=0,taken=0
+ let quizPoints=0
+ for(let phase=0;phase<3;phase++){
+  correctLast=rnd(goal+phase)<([.48,.7,.9][level]+(id===2?.08:0))
+  if(correctLast){cash+=4;quizPoints+=300}
+ }
+ let hp=bossHealth(stage)-3*quizHit(bossHealth(stage)),fight=3*1.15,shot=0,hits=0,taken=0
  while(hp>0&&shot<360){
   fight+=id===1?.35:.31
   if(rnd(800+shot)<.82-stage*.017){hp-=id===1?2:(shot%2?2:1);hits++}
   if(shot%5===4&&rnd(3300+shot)<[.6,.36,.16][level]+stage*.025)taken++
   if(++shot%8===0)fight+=(.26+stage*.05)*rnd(2400+shot)
  }
- return {points:bossPoints(hits,taken)+(correctLast?900:0),arrival,time:arrival+fight*[1.22,1,.81][level],cash,pose:[u,v,s,cash,0]}
+ return {points:bossPoints(hits,taken)+quizPoints,arrival,time:arrival+fight*[1.22,1,.81][level],cash,pose:[u,v,s,cash,0]}
 }
 function drawRivals(){
  if(state==='end'||practice)return

@@ -103,28 +103,43 @@ function motes(dt){
   for(let s of [-1,1])particles.push({x:x+s*.21,y:y+.12,z:z-.33,a:s*.8,b:2.2,c:-1,t:.17,C:boost>0?0x75fffb:0xffeabc})
  }
 }
-let music=false,beat=0,beatTime=0
-try{music=localStorage.skyMusic==='on'}catch{}
+let music=true,trackBuffer=null,loadingSong=false,backing=null,musicBus=null,mixMode=''
+try{music=localStorage.skyMusic!=='off'}catch{}
 const tune=$('#music')
 function musicLabel(){tune.textContent=music?'BGM ON':'BGM OFF'}
 musicLabel()
-tune.onclick=()=>{music=!music;musicLabel();try{localStorage.skyMusic=music?'on':'off'}catch{}}
+tune.onclick=()=>{music=!music;musicLabel();soundtrack();try{localStorage.skyMusic=music?'on':'off'}catch{}}
+async function loadSong(){
+ loadingSong=true
+ try{
+  const res=await fetch('sky.mp3')
+  if(!res.ok)throw Error('BGM unavailable')
+  trackBuffer=await audio.decodeAudioData(await res.arrayBuffer())
+  soundtrack()
+ }catch(e){console.warn(e);setTimeout(()=>loadingSong=false,20000)}
+}
 function soundtrack(){
- if(!audio||!sound||!music||state!=='play'||fury>0)return
- const now=audio.currentTime
- if(beatTime<now)beatTime=now+.01
- const root=[146.83,164.81,130.81,110,123.47][regionAt(z)%5],notes=[12,19,24,26,28,26,24,19,21,24,28,31,33,31,28,24]
- function play(f,type,len,v){
-  let a=audio.createOscillator(),g=audio.createGain()
-  a.type=type;a.frequency.value=f;g.gain.setValueAtTime(.0001,beatTime);g.gain.exponentialRampToValueAtTime(v,beatTime+.009);g.gain.exponentialRampToValueAtTime(.0001,beatTime+len)
-  a.connect(g);g.connect(audio.destination);a.start(beatTime);a.stop(beatTime+len+.01)
+ if(!audio)return
+ if(!music||!sound||state!=='play'){
+  if(backing){
+   const now=audio.currentTime
+   musicBus.gain.setTargetAtTime(0,now,.025);backing.stop(now+.12)
+   backing=null;mixMode=''
+  }
+  return
  }
- while(beatTime<now+.13){
-  let bass=[0,-3,5,7][(beat>>3)%4]
-  if(beat%2===0)play(root*2**(bass/12),'triangle',.28,.047)
-  if(beat%8!==3)play(root*2**(notes[beat%16]/12),'sine',.27,.033)
-  beatTime+=15/(104+baseSpeed(z));beat++
+ if(!trackBuffer){if(!loadingSong)loadSong();return}
+ if(!backing){
+  backing=audio.createBufferSource();musicBus=audio.createGain()
+  backing.buffer=trackBuffer;backing.loop=true
+  backing.connect(musicBus);musicBus.connect(audio.destination)
+  musicBus.gain.value=0;backing.start()
  }
+ const mode=gate?'quiz':duel?'battle':fury>0?'boost':'run'
+ if(mixMode===mode)return
+ mixMode=mode
+ musicBus.gain.setTargetAtTime(gate?.085:duel?.29:.35,audio.currentTime,.11)
+ backing.playbackRate.setTargetAtTime(duel?1.05946:fury>0?1.03:1,audio.currentTime,.22)
 }
 
 // Drifting silk balloons and an animated shoreline.

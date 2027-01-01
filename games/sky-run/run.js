@@ -351,7 +351,7 @@ else if(o.kind==='arena'&&!at)citadel(d)
 reticle()
 for(let p of particles)box(p.x,p.y,p.z-z,.115,.13,.32,p.C)
 }
-function reset(){duel=null;practice=false;helloAt=victoryAt=-10;beginTrace();baseY=sceneY=stairCam=0;
+function reset(){$('#entry').style.backgroundColor='';$('#entry').style.opacity='0';$('#entry').classList.remove('enter');duel=null;practice=false;helloAt=victoryAt=-10;beginTrace();baseY=sceneY=stairCam=0;
 z=x=y=vx=vy=wall=wallTime=air=shield=boost=attack=coins=score=notice=axis=trackTime=prevent=landing=combo=0;keys={};gate=target=null;hazards=[];particles=[];
 startCourse();splits=[];rivals=[];hud()
 }
@@ -363,7 +363,7 @@ tone(290,.22,990)
 }
 function hit(o){kick=.32;o.done=true;score+=100;collect(40);burst(o.x,1+o.y+floorAt(o.x,o.z),o.z,27,beasts[o.species][1]);tone(245,.19,48,0,'triangle');tone(755,.14,1330,.09);say(beasts[o.species][0]+'  +100',.86);boost=.36}
 function swing(){swipeSide*=-1;attack=.48;tone(1090,.112,85,0,'triangle');tone(580,.13,96,.055,'sawtooth')}
-function strike(){if(state!=='play'||attack>(fireCat?.045:.14)||duel?.stage==='clear'||duel?.stage==='ready')return;if(fireCat){breathe();return}swing();
+function strike(){if(gate||(duel&&!duel.solved)||state!=='play'||attack>(fireCat?.045:.14)||duel?.stage==='clear'||duel?.stage==='ready')return;if(fireCat){breathe();return}swing();
 if(duel){duel.shots.push({x,y:y+.83,d:1.4});return}
 let o=aimEnemy()
 if(o){beamStrike(o);hit(o)}}
@@ -379,9 +379,15 @@ function hurt(s){if(fury>0||shield>0)return;if(guard){guard=false;shield=1.2;say
  burst(x,y+.8,z,15,0xff6034)
  if(!duel){noticeItem=s+'　⚡ '+(power-before)+'%';itemUntil=elapsed+1.05}
 }
+function lockBoss(b){
+ b.solved=false;b.stage='ready';b.timer=1.15;b.flash=0;b.mirror=false
+ b.queue=[];b.shots=[];fireballs=[];b.impact=-9
+ attack=air=y=vy=vx=0;target=null;padId=null;stick.style.transform=''
+ showQuiz(bossQuestion(b.scene*3+b.phase))
+}
 function showQuiz(o){
- gate=o;strikeHeld=false;axis=0;keys={}
- txt($('#prompt'),o.q[0]);txt($('#remaining'),'BOSS QUIZ　・　タイム停止中')
+ o.wrong=[];gate=o;strikeHeld=false;axis=0;keys={}
+ txt($('#prompt'),o.q[0]);txt($('#remaining'),'第'+(duel.phase+1)+'問 / 3　・　タイム停止中')
  answers.replaceChildren()
  o.opts.forEach((word,i)=>{
   let b=document.createElement('button')
@@ -391,14 +397,21 @@ function showQuiz(o){
 function answerBoss(i){
  if(!gate||!duel||state!=='play')return
  const q=gate,b=duel
- gate=null;b.solution=q.q[2];b.solved=q.opts[i]===b.solution
- if(!practice)reward(q,b.solved)
- if(b.solved){
-  b.hp-=openingHit(b.maxHP);b.flash=.46;kick=.42
-  if(!practice)coins+=10
-  burst(b.x,3.2,z+arenaDepth-1,55,0xffde40)
-  tone(480,.25,1030);tone(900,.41,1540,.13)
- }else{tone(220,.23,104);b.timer=2.2}
+ if(!q.opts[i]||q.wrong.includes(i))return
+ if(q.opts[i]!==q.q[2]){
+  q.wrong.push(i)
+  answers.children[i].disabled=true
+  if(!practice)reward(q,false)
+  txt($('#remaining'),'第'+(b.phase+1)+'問 / 3　もう一度選ぼう！')
+  tone(220,.23,104)
+  return
+ }
+ gate=null;b.solved=true;b.firstTry=!q.wrong.length
+ b.hp-=quizHit(b.maxHP);b.flash=.3;kick=.25
+ if(b.firstTry)b.quizPoints+=300
+ if(!practice&&b.firstTry){reward(q,true);coins+=4}
+ burst(b.x,3.2,z+arenaDepth-1,35,0xffde40)
+ tone(480,.25,1030);tone(900,.41,1540,.13)
  hud()
 }
 function hud(){
@@ -462,7 +475,7 @@ if(state!=='play'||duel)return
 tickParticles(dt)
 
 }
-function change(m){strikeHeld=false;lobby(m);state=m;$("#logo").hidden=m!=="title";$("h1").hidden=m==="title";let active=m==='play';menu.hidden=start.hidden=$('#tip').hidden=active;pause.hidden=foot.hidden=$('#progress').hidden=!active;how.hidden=active;axis=0;keys={};stick.style.transform='';padId=null;hud()}
+function change(m){strikeHeld=false;lobby(m);state=m;soundtrack();$("#logo").hidden=m!=="title";$("h1").hidden=m==="title";let active=m==='play';menu.hidden=start.hidden=$('#tip').hidden=active;pause.hidden=foot.hidden=$('#progress').hidden=!active;how.hidden=active;axis=0;keys={};stick.style.transform='';padId=null;hud()}
 function finish(){
  if(practice){
   let win=bossCount>0

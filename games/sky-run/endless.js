@@ -28,8 +28,8 @@ function raceSpeed(u,s,lateral,charge,dashing,turbo){
  const pace=baseSpeed(s)*lineFactor(u,s,lateral)*(1+charge)
  return min(turbo?21:16.5,pace*(turbo?1.46:dashing?1.12:1))*(inMud(u,s)?.57:1)
 }
-const openingHit=hp=>Math.round(hp*.4)
-const isBoss=i=>(i+1)%7===0
+const quizHit=hp=>Math.round(hp*2/15)
+const isBoss=i=>(i+1)%6===0
 function startCourse(){
  dailyKey=new Date(Date.now()+9*3600000).toISOString().slice(0,10)
  actualSpeed=baseSpeed(0);strikeHeld=false;kick=0; if(mode==='best'&&!recordRun?.seed)mode='random'
@@ -85,7 +85,8 @@ function generate(i){
 }
 function bossQuestion(i){
  const deck=shuffle(bank.map((_,j)=>j),0,600)
- const qid=review[i]??deck[i%bank.length],q=bank[qid]
+ const ids=[...new Set([...review.filter(j=>bank[j]),...deck])]
+ const qid=ids[i%ids.length],q=bank[qid]
  return {q,qid,opts:shuffle(q[1].slice(),i,90)}
 }
 function awaken(){
@@ -105,7 +106,7 @@ function reward(o,ok){
  let retry=review.includes(id)
  correct++;streak++;collect(14)
  if(retry)score+=150
- let msg=retry?'復習成功！ +150':'正解！ ◆ +10'
+ let msg=retry?'復習成功！ +150':'正解！ ◆ +4'
  if(streak%3===0){guard=true;msg+='　バリア'}
  if(streak%5===0){collect(25);msg+='　⚡ +25%'}
  if(streak%10===0){power=100;msg+='　ブースト満タン'}
@@ -255,17 +256,18 @@ function enterArena(){
   x:0,t:0,stage:'ready',timer:1.6,count:0,aim:0,flash:0,solved:false,shots:[]}
  fury=coinSpeed=0;fireballs=[];actualSpeed=trackTime=wall=air=baseY=y=vy=attack=boost=0
  target=null;notice=0;itemUntil=0;particles=[]
- showQuiz(bossQuestion(scene))
+ duel.phase=0;duel.quizPoints=0;lockBoss(duel)
  tone(156,.53,71);tone(232,.62,110,.15)
 }
 function damageTitan(amount){
  let b=duel
- if(!b||b.hp<=0||b.stage==='ready')return
- b.hits++;b.hp=max(0,b.hp-amount);b.flash=.14
+ if(!b||gate||!b.solved||b.hp<=0||b.stage==='ready')return
+ b.hits++;b.hp=max(Math.round(b.maxHP*(2-b.phase)/3),b.hp-amount);b.flash=.14
  burst(b.x,3.2,z+arenaDepth-1,10,fireCat?0xffa126:ice);tone(173,.1,69)
+ if(b.phase<2&&b.hp<=Math.round(b.maxHP*(2-b.phase)/3)){b.phase++;lockBoss(b);return}
  if(!b.hp){
   lapFinish=elapsed;b.stage='clear';b.timer=1.35;b.shots=[];fireballs=[]
-  bossCount++;b.points=bossPoints(b.hits,b.taken)+(b.solved?900:0);score+=b.points;victoryAt=time
+  bossCount++;b.points=bossPoints(b.hits,b.taken)+b.quizPoints;score+=b.points;victoryAt=time
   for(let i=0;i<4;i++)burst(b.x,3+i,z+arenaDepth,22,[ice,white,yellow,0xff4378][i])
   ;[392,494,587,784].forEach((f,i)=>tone(f,.32,f*1.06,i*.105))
  }
@@ -276,7 +278,7 @@ function tickParticles(dt){
 }
 function intermission(b){
  const next=bossCount%stages.length
- state='break';keys={};strikeHeld=false;axis=0;padId=null;target=null
+ state='break';soundtrack();keys={};strikeHeld=false;axis=0;padId=null;target=null
  $('#panorama').style.backgroundImage=backdrop(next)
  $('#nextFace').src='bosses/'+stages[next][0]+'.webp'
  txt($('#nextStage'),'NEXT   /   STAGE 0'+(next+1))
@@ -381,7 +383,7 @@ function arenaStep(dt){
  }
  if((strikeHeld||keys.z||keys.Z)&&attack<=.08)strike()
  moveFire(dt)
- if(!b.hp)return
+ if(gate||!b.hp)return
  for(let s of b.shots){
   s.d+=dt*34
   if(s.d>=arenaDepth-1&&!s.used){
@@ -398,7 +400,7 @@ function arenaHUD(){
  for(let id of ['#region','#meter','#note','#charge','#milestone','#progress','#pace'])$(id).hidden=true
  txt($('#foe'),titans[b.species][0]+'　'+b.hp+' / '+b.maxHP+'　命中 '+b.hits+'・被弾 '+b.taken)
  $('#lifeBar').style.width=100*b.hp/b.maxHP+'%'
- let hint=gate?'英語チャレンジ　正解でHPを40%削る！':b.stage==='clear'?'撃破！　＋'+b.points+' pt':b.stage==='ready'?(b.solved?'大正解！　−'+openingHit(b.maxHP)+' HP　＋900 pt':'正解は '+b.solution):b.stage==='rest'&&b.mirror?'金の印が本物！':b.stage==='rest'?'敵の正面で攻撃を長押し！':attackHint(b)
+ let hint=gate?'攻撃ロック中　正解で解除！':b.stage==='clear'?'撃破！　＋'+b.points+' pt':b.stage==='ready'?'攻撃解放！　−'+quizHit(b.maxHP)+' HP'+(b.firstTry?'　＋300 pt':''):b.stage==='rest'&&b.mirror?'金の印が本物！':b.stage==='rest'?'敵の正面で攻撃を長押し！':attackHint(b)
  txt($('#warn'),hint)
  $('#warn').style.color=b.stage==='warning'||b.stage==='incoming'?(b.high?'#edaaff':b.wave||b.low?'#6bfaff':'#ffab91'):'#ffeb7b'
 }

@@ -2,7 +2,7 @@
 function citadel(d){
  const stone=0x394478,trim=0xffcd58,shade=0x131833
  const roof=[0x107590,0x2560c5,0xae353d,0x298bbc,0x764aa6,0xb72819,0x4131a0,0x65215e][currentScene()]
- const front=d-12,open=clamp((36-d)/17,0,1)
+ const front=d-12
  const glow=parseInt(stages[currentScene()][3].slice(1),16)
  for(const side of [-1,1]){
   const u=side*7.55
@@ -19,11 +19,6 @@ function citadel(d){
    box(0,9,v,12,1,3.1,shade)
    box(0,8.45,v,11,.21,.62,trim)
   }
-  // Two gilded doors slide apart as the runner approaches.
-  const door=side*(2.65+open*5.5)
-  box(door,3.92,front+.28,5.34,8.35,.4,roof)
-  for(let i=-2;i<=2;i++)box(door+i,4,front,.12,8,.17,trim)
-  for(let h of [1,6.4])box(door,h,front,5.34,.28,.23,trim)
   box(side*5.72,4,front-.46,1.03,9.2,1.12,stone)
   for(let h of [.3,5.65,7.85])box(side*5.72,h,front-.46,1.28,.31,1.38,trim)
   crystal(side*5.72,2.84,front-1.14,1.94,.48,glow)
@@ -44,11 +39,21 @@ function citadel(d){
  }
  crystal(0,8.1,front-1.28,2.85,1.17,trim)
  crystal(0,8.55,front-1.77,2.05,.78,glow)
- box(0,4,d+3,12,10,1,shade)
- for(let i=-4;i<=4;i++)box(i,4,d+2.44,.22,8,.16,glow)
+ // Receding portal. The two sides and the ceiling fade into the same void.
+ for(let i=0;i<9;i++){
+  const radius=7.25-i*.8,depth=d+1+i*.6
+  const tint=[0x161335,0x120f2c,0x100d25,0x0c0a1e,0x090716,0x060511,0x04030c,0x020207,0x010105][i]
+  for(let j=0;j<16;j++){
+   const pointAt=(k,r,z0)=>[r*cos(PI*k/8),3.9+r*sin(PI*k/8),z0]
+   quad(pointAt(j,radius,depth),pointAt(j+1,radius,depth),pointAt(j+1,radius-.81,depth+.6),pointAt(j,radius-.81,depth+.6),tint,1)
+  }
+ }
 }
 function crossing(o,d){
+ if(d<12)$('#entry').style.backgroundColor='rgba(1,1,5,'+clamp(1-d/12,0,1)+')'
+ if(d<36)$('#entry').style.opacity=String(clamp((36-d)/26,0,1))
  if(d<49&&!o.announced){
+  $('#entry').classList.remove('enter')
   o.announced=true
   say('城門の先に '+titans[stages[currentScene()][0]][0]+'！',1.65)
   tone(196,.45,294);tone(294,.49,392,.18)
@@ -59,6 +64,7 @@ function crossing(o,d){
  }
  if(d<=0){
   o.done=true
+  $('#entry').style.backgroundColor='';$('#entry').style.opacity='0'
   $('#entry').classList.remove('enter')
   void $('#entry').offsetWidth
   $('#entry').classList.add('enter')
